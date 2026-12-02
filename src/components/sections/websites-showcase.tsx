@@ -117,10 +117,13 @@ function BentoAccordionCard({
           : undefined
       }
       className={cn(
-        "group relative flex min-h-[210px] min-w-0 flex-col overflow-hidden rounded-[24px] border border-[rgba(255,255,255,0.24)] bg-[rgba(11,12,14,0.78)] backdrop-blur-md shadow-[inset_0_2px_4px_rgba(255,255,255,0.18),inset_0_-4px_10px_rgba(0,0,0,0.45),0_18px_42px_rgba(11,12,14,0.22),0_4px_10px_rgba(11,12,14,0.12)] sm:min-h-[230px] lg:min-h-0",
+        "group relative flex min-h-[210px] min-w-0 flex-col overflow-hidden rounded-[26px] border-[1.5px] border-[rgba(246,246,244,0.26)] p-[7px] shadow-[inset_0_2px_4px_rgba(255,255,255,0.22),inset_0_-5px_12px_rgba(0,0,0,0.55),0_22px_52px_rgba(24,6,12,0.34),0_6px_14px_rgba(24,6,12,0.18)] sm:min-h-[230px] lg:min-h-0",
+        isLowTier
+          ? "bg-[rgba(46,12,20,0.92)]"
+          : "bg-[rgba(46,12,20,0.70)] backdrop-blur-xl",
         "transition-[flex-grow,border-color,box-shadow] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         isHovered &&
-          "z-[2] border-[rgba(255,255,255,0.42)] shadow-[inset_0_2px_5px_rgba(255,255,255,0.24),inset_0_-4px_12px_rgba(0,0,0,0.5),0_26px_60px_rgba(11,12,14,0.32)]",
+          "z-[2] border-[rgba(246,246,244,0.44)] shadow-[inset_0_2px_5px_rgba(255,255,255,0.30),inset_0_-6px_14px_rgba(0,0,0,0.62),0_28px_68px_rgba(24,6,12,0.44)]",
       )}
     >
       {/* Unified hover/focus/tap control */}
@@ -133,8 +136,8 @@ function BentoAccordionCard({
         className="absolute inset-0 z-20 h-full w-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/80 focus-visible:ring-inset"
       />
 
-      {/* Native-resolution-locked image stage */}
-      <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-[#0B0C0E]">
+      {/* Native-resolution-locked image stage nested inside Clay-Glass bezel */}
+      <div className="absolute inset-[7px] flex items-center justify-center overflow-hidden rounded-[19px] bg-[#0B0C0E]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={getOptimizedMediaUrl(project.image, "image", 1400)}
@@ -151,17 +154,17 @@ function BentoAccordionCard({
           className={cn(
             "h-full w-full object-cover transition-[opacity,transform] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             project.variant === "website" ? "object-top" : "object-center",
-            isHovered ? "scale-100 opacity-100" : "scale-[1.03] opacity-80",
+            isHovered ? "scale-100 opacity-100" : "scale-[1.03] opacity-85",
           )}
         />
 
-        {/* Bottom dark gradient scrim for crisp #F6F6F4 legibility */}
+        {/* Bottom dark gradient scrim + subtle top clay-glass inner rim */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute inset-0 shadow-[inset_0_2px_4px_rgba(255,255,255,0.26),inset_0_-6px_14px_rgba(0,0,0,0.45)]"
           style={{
             background:
-              "linear-gradient(to top, rgba(11, 12, 14, 0.9) 0%, rgba(11, 12, 14, 0.34) 55%, rgba(11, 12, 14, 0.06) 100%)",
+              "linear-gradient(to top, rgba(11, 12, 14, 0.9) 0%, rgba(11, 12, 14, 0.34) 55%, rgba(255, 255, 255, 0.08) 100%)",
           }}
         />
       </div>

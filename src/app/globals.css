@@ -2218,9 +2218,7 @@ html.theatre-settling [data-page-shell] {
   }
 }
 
-/* Off-screen rendering containment for below-the-fold sections */
-#services,
-#video,
+/* Off-screen rendering containment for deeper below-the-fold sections */
 #projects,
 #about,
 #contact {

@@ -10,11 +10,12 @@ import {
 import { GlobalCanvas } from "@/components/layout/global-canvas";
 import { Navbar } from "@/components/layout/navbar";
 import { Hero } from "@/components/sections/hero";
+import { Services } from "@/components/sections/services";
 import { TheatreIntro } from "@/components/sections/theatre-intro";
 import { LazySection } from "@/components/ui/lazy-section";
 import { SectionSkeleton } from "@/components/ui/section-skeleton";
 import { SECTION_IDS } from "@/constants";
-import { projectRows, services, videoItems } from "@/data";
+import { projectRows, videoItems } from "@/data";
 import { useContainerKeyboardScroll } from "@/hooks/use-container-keyboard-scroll";
 import { useGestureNavigation } from "@/hooks/use-gesture-navigation";
 import { useHashScroll } from "@/hooks/use-hash-scroll";
@@ -24,16 +25,6 @@ import {
   getScrollContainer,
 } from "@/lib/scroll/scroll-container";
 import { useTheatreIntro } from "@/providers/theatre-intro-provider";
-
-const Services = dynamic(
-  () => import("@/components/sections/services").then((mod) => mod.Services),
-  {
-    ssr: false,
-    loading: () => (
-      <SectionSkeleton tone="services" id={SECTION_IDS.services} />
-    ),
-  },
-);
 
 const VideoShowcase = dynamic(
   () =>
@@ -106,10 +97,6 @@ function SectionChunkPrefetch() {
     if (typeof window === "undefined" || !("IntersectionObserver" in window))
       return;
     const jobs: { id: string; load: () => Promise<unknown> }[] = [
-      {
-        id: SECTION_IDS.services,
-        load: () => import("@/components/sections/services"),
-      },
       {
         id: SECTION_IDS.video,
         load: () => import("@/components/sections/video-showcase"),
@@ -184,27 +171,7 @@ export function HomePage() {
           <Navbar />
           <main id="main-content">
             <Hero />
-            <LazySection
-              id={SECTION_IDS.services}
-              className="section-tone-services section-placeholder"
-              minHeight="100svh"
-              rootMargin="0px 0px 900px 0px"
-              srContent={
-                <>
-                  <h2 className="sr-only">Our Services</h2>
-                  <dl className="sr-only">
-                    {services.map((service) => (
-                      <div key={service.id}>
-                        <dt>{service.title}</dt>
-                        <dd>{service.description}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </>
-              }
-            >
-              <Services />
-            </LazySection>
+            <Services />
             <LazySection
               id={SECTION_IDS.video}
               className="section-tone-videos section-placeholder"

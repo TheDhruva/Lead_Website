@@ -6,6 +6,7 @@ import { SECTION_IDS } from "@/constants";
 import { usePerformanceTier } from "@/hooks/use-performance-tier";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { pointerEngine } from "@/lib/motion/pointer-engine";
+import { getSectionChoreography } from "@/lib/motion/section-choreography";
 import {
   getOffsetInScrollContainer,
   getScrollContainer,
@@ -115,6 +116,7 @@ export function CinematicParallaxBackground() {
     let diveProgress = introRef.current.hasEntered ? 1 : 0;
     let isDiving = false;
     let rafId = 0;
+    let lastTickMs = performance.now();
 
     const applyScene = (scrollTop: number, dive: number) => {
       // Normalized progress between section anchors
@@ -220,7 +222,7 @@ export function CinematicParallaxBackground() {
       }
     };
 
-    const tick = () => {
+    const tick = (now: number) => {
       rafId = 0;
       if (destroyed) return;
 
@@ -229,22 +231,29 @@ export function CinematicParallaxBackground() {
         return;
       }
 
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTickMs) / 1000));
+      lastTickMs = now;
       const diff = targetScroll - smoothScroll;
-      if (isLowTier || Math.abs(diff) < 0.5) {
+      if (
+        isLowTier ||
+        getSectionChoreography().navigating ||
+        Math.abs(diff) < 0.35
+      ) {
         smoothScroll = targetScroll;
       } else {
-        smoothScroll += diff * 0.18;
+        smoothScroll += diff * (1 - Math.exp(-24 * dt));
       }
 
       applyScene(smoothScroll, diveProgress);
 
-      if (!isLowTier && Math.abs(targetScroll - smoothScroll) >= 0.5) {
+      if (!isLowTier && Math.abs(targetScroll - smoothScroll) >= 0.35) {
         rafId = requestAnimationFrame(tick);
       }
     };
 
     const scheduleTick = () => {
       if (rafId || destroyed) return;
+      lastTickMs = performance.now();
       rafId = requestAnimationFrame(tick);
     };
 
@@ -511,6 +520,7 @@ export function ForegroundRightTree() {
     let ptrX = 0;
     let ptrY = 0;
     let rafId = 0;
+    let lastTickMs = performance.now();
 
     const applyTree = (scrollTop: number) => {
       const pSvcToVid = segment(scrollTop, anchors.services, anchors.video);
@@ -537,27 +547,34 @@ export function ForegroundRightTree() {
       }
     };
 
-    const tick = () => {
+    const tick = (now: number) => {
       rafId = 0;
       if (destroyed) return;
       if (prefersReducedMotion) {
         applyTree(0);
         return;
       }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTickMs) / 1000));
+      lastTickMs = now;
       const diff = targetScroll - smoothScroll;
-      if (isLowTier || Math.abs(diff) < 0.5) {
+      if (
+        isLowTier ||
+        getSectionChoreography().navigating ||
+        Math.abs(diff) < 0.35
+      ) {
         smoothScroll = targetScroll;
       } else {
-        smoothScroll += diff * 0.18;
+        smoothScroll += diff * (1 - Math.exp(-24 * dt));
       }
       applyTree(smoothScroll);
-      if (!isLowTier && Math.abs(targetScroll - smoothScroll) >= 0.5) {
+      if (!isLowTier && Math.abs(targetScroll - smoothScroll) >= 0.35) {
         rafId = requestAnimationFrame(tick);
       }
     };
 
     const scheduleTick = () => {
       if (rafId || destroyed) return;
+      lastTickMs = performance.now();
       rafId = requestAnimationFrame(tick);
     };
 
@@ -682,6 +699,7 @@ export function ForegroundRightCloud() {
     let diveProgress = introRef.current.hasEntered ? 1 : 0;
     let isDiving = false;
     let rafId = 0;
+    let lastTickMs = performance.now();
 
     const applyCloud = (scrollTop: number, dive: number) => {
       if (!cloudRightRef.current) return;
@@ -694,27 +712,34 @@ export function ForegroundRightCloud() {
       cloudRightRef.current.style.transform = `translate3d(${x.toFixed(2)}%, ${y.toFixed(2)}%, 0)`;
     };
 
-    const tick = () => {
+    const tick = (now: number) => {
       rafId = 0;
       if (destroyed) return;
       if (prefersReducedMotion) {
         applyCloud(0, 1);
         return;
       }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTickMs) / 1000));
+      lastTickMs = now;
       const diff = targetScroll - smoothScroll;
-      if (isLowTier || Math.abs(diff) < 0.5) {
+      if (
+        isLowTier ||
+        getSectionChoreography().navigating ||
+        Math.abs(diff) < 0.35
+      ) {
         smoothScroll = targetScroll;
       } else {
-        smoothScroll += diff * 0.18;
+        smoothScroll += diff * (1 - Math.exp(-24 * dt));
       }
       applyCloud(smoothScroll, diveProgress);
-      if (!isLowTier && Math.abs(targetScroll - smoothScroll) >= 0.5) {
+      if (!isLowTier && Math.abs(targetScroll - smoothScroll) >= 0.35) {
         rafId = requestAnimationFrame(tick);
       }
     };
 
     const scheduleTick = () => {
       if (rafId || destroyed) return;
+      lastTickMs = performance.now();
       rafId = requestAnimationFrame(tick);
     };
 
