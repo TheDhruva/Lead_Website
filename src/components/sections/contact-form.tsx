@@ -13,10 +13,7 @@ import {
   useWatch,
 } from "react-hook-form";
 
-import { Button } from "@/components/ui/button";
 import { ChipGroup } from "@/components/ui/chip-group";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   CONTACT_BUDGETS,
   CONTACT_SERVICES,
@@ -25,6 +22,7 @@ import {
 } from "@/constants";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useSfxHandlers } from "@/hooks/use-sfx-handlers";
+import { cn } from "@/lib/utils";
 import {
   CONTACT_MESSAGE_MAX,
   type ContactFormValues,
@@ -42,17 +40,32 @@ const defaultValues: ContactFormValues = {
   website: "",
 };
 
+const LABEL_CLASS =
+  "mb-1 block font-sans text-[11px] font-medium tracking-[0.04em] text-[#F6F6F4] min-[900px]:mb-1.5 min-[900px]:text-[11.5px]";
+
+const CONTROL_CLASS =
+  "w-full scroll-mt-24 scroll-mb-24 rounded-xl border border-[rgba(246,246,244,0.14)] bg-[rgba(246,246,244,0.07)] px-3 py-2 font-sans text-base text-[#F6F6F4] placeholder:text-[rgba(246,246,244,0.45)] transition-[border-color,background-color] duration-200 focus:border-[#F6F6F4] focus:outline-none min-[900px]:px-3.5 min-[900px]:py-2.5 min-[900px]:text-[13.5px]";
+
+function scrollFocusedFieldIntoView(el: HTMLElement | null) {
+  if (!el || typeof window === "undefined") return;
+  if (window.innerWidth >= 1024) return;
+  window.setTimeout(() => {
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, 260);
+}
+
+const ERROR_CONTROL_CLASS = "border-red-400/80 focus:border-red-400";
+
 /**
  * Isolated character counter — owns the message useWatch subscription so
- * the parent ContactForm tree never re-renders on every keystroke. Only
- * this <p> updates as the user types.
+ * the parent ContactForm tree never re-renders on every keystroke.
  */
 function MessageCounter({ control }: { control: Control<ContactFormValues> }) {
   const messageValue = useWatch({ control, name: "message" });
   const messageLength = messageValue?.length ?? 0;
   return (
     <p
-      className="contact-form__char-count text-right text-xs text-foreground-secondary"
+      className="mt-1 text-right font-sans text-[11px] text-[rgba(246,246,244,0.5)] tabular-nums"
       aria-live="polite"
     >
       {messageLength}/{CONTACT_MESSAGE_MAX}
@@ -156,8 +169,6 @@ export function ContactForm() {
   return (
     <AnimatePresence mode="wait">
       {submitted ? (
-        // Stable footprint: the success panel reserves the form's height
-        // so the panel — and the page — never collapse on submit.
         <m.div
           key="success"
           role="status"
@@ -166,15 +177,15 @@ export function ContactForm() {
           animate={{ opacity: 1, y: 0 }}
           exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
           transition={{ duration: 0.5, ease: EASING_OUT }}
-          className="contact-form__success flex min-h-[440px] flex-col justify-center py-2"
+          className="flex min-h-[420px] flex-col justify-center py-2 font-sans"
         >
           <div
-            className="mb-6 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card shadow-[var(--shadow-sm)]"
+            className="mb-5 flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(246,246,244,0.18)] bg-[rgba(246,246,244,0.08)]"
             aria-hidden="true"
           >
             <svg
               viewBox="0 0 24 24"
-              className="h-5 w-5 text-foreground"
+              className="h-5 w-5 text-[#F6F6F4]"
               fill="none"
               stroke="currentColor"
               strokeWidth="1.75"
@@ -184,34 +195,35 @@ export function ContactForm() {
               <path d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <p className="font-headline-lg text-2xl tracking-[-0.03em] text-foreground md:text-[28px]">
+          <p className="font-sans text-2xl font-bold tracking-[-0.02em] text-[#F6F6F4]">
             Message received
           </p>
-          <div className="mt-5 h-px w-12 bg-border" aria-hidden="true" />
-          <p className="mt-5 max-w-sm font-body-md text-body-md leading-[1.7] text-foreground-secondary">
+          <div
+            className="mt-4 h-px w-12 bg-[rgba(246,246,244,0.18)]"
+            aria-hidden="true"
+          />
+          <p className="mt-4 max-w-sm font-sans text-sm leading-[1.65] text-[rgba(246,246,244,0.78)]">
             I&apos;ll personally review your project and get back to you as soon
             as possible.
           </p>
-          <p className="mt-8 font-body-md text-body-md text-foreground-secondary">
+          <p className="mt-6 font-sans text-sm text-[rgba(246,246,244,0.78)]">
             Talk soon.
           </p>
-          <p className="mt-2 font-label-md text-label-md tracking-[0.08em] text-foreground uppercase">
+          <p className="mt-1.5 font-sans text-xs font-semibold tracking-[0.08em] text-[#F6F6F4] uppercase">
             — Dhruva
           </p>
-          <Button
+          <button
             type="button"
-            variant="ghost"
-            size="md"
-            className="mt-8 w-fit"
             onClick={handleSendAnother}
+            className="mt-7 inline-flex h-10 w-fit cursor-pointer items-center justify-center rounded-full border border-[rgba(255,255,255,0.28)] bg-[rgba(246,246,244,0.12)] backdrop-blur-md px-5 font-sans text-xs font-semibold tracking-[0.06em] text-[#F6F6F4] uppercase shadow-[inset_0_2px_3px_rgba(255,255,255,0.22),inset_0_-3px_6px_rgba(0,0,0,0.45),0_8px_20px_rgba(0,0,0,0.25)] transition-[background-color,box-shadow] hover:bg-[rgba(246,246,244,0.2)]"
           >
             Send another message
-          </Button>
+          </button>
         </m.div>
       ) : (
         <m.form
           key="form"
-          className="contact-form flex min-w-0 flex-col gap-[var(--form-group-gap-compact)]"
+          className="flex min-w-0 flex-col gap-2.5 font-sans min-[900px]:gap-3.5"
           onSubmit={handleSubmit(onSubmit, onInvalid)}
           noValidate
           aria-label="Contact form"
@@ -219,26 +231,73 @@ export function ContactForm() {
           exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
           transition={{ duration: 0.4, ease: EASING_OUT }}
         >
-          {/* Mobile gutter 6px; desktop unified to --form-grid-gap by the
-              contact density layer (the old `md:gap-2` never rendered). */}
-          <div className="grid min-w-0 grid-cols-2 gap-1.5">
-            <Input
-              label="Name"
-              placeholder="Jane Doe"
-              autoComplete="name"
-              error={errors.name?.message}
-              {...nameField}
-              onFocus={() => playInputFocus()}
-            />
-            <Input
-              label="Email"
-              type="email"
-              placeholder="jane@example.com"
-              autoComplete="email"
-              error={errors.email?.message}
-              {...emailField}
-              onFocus={() => playInputFocus()}
-            />
+          <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2 min-[900px]:gap-3">
+            <div>
+              <label htmlFor="contact-name" className={LABEL_CLASS}>
+                Name
+              </label>
+              <input
+                id="contact-name"
+                placeholder="Jane Doe"
+                autoComplete="name"
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={
+                  errors.name ? "contact-name-error" : undefined
+                }
+                className={cn(
+                  CONTROL_CLASS,
+                  errors.name && ERROR_CONTROL_CLASS,
+                )}
+                {...nameField}
+                onFocus={(e) => {
+                  playInputFocus();
+                  scrollFocusedFieldIntoView(e.currentTarget);
+                }}
+              />
+              {errors.name?.message ? (
+                <p
+                  id="contact-name-error"
+                  role="alert"
+                  className="mt-1 font-sans text-[11.5px] text-red-400"
+                >
+                  {errors.name.message}
+                </p>
+              ) : null}
+            </div>
+
+            <div>
+              <label htmlFor="contact-email" className={LABEL_CLASS}>
+                Email
+              </label>
+              <input
+                id="contact-email"
+                type="email"
+                placeholder="jane@example.com"
+                autoComplete="email"
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={
+                  errors.email ? "contact-email-error" : undefined
+                }
+                className={cn(
+                  CONTROL_CLASS,
+                  errors.email && ERROR_CONTROL_CLASS,
+                )}
+                {...emailField}
+                onFocus={(e) => {
+                  playInputFocus();
+                  scrollFocusedFieldIntoView(e.currentTarget);
+                }}
+              />
+              {errors.email?.message ? (
+                <p
+                  id="contact-email-error"
+                  role="alert"
+                  className="mt-1 font-sans text-[11.5px] text-red-400"
+                >
+                  {errors.email.message}
+                </p>
+              ) : null}
+            </div>
           </div>
 
           <Controller
@@ -257,57 +316,80 @@ export function ContactForm() {
             )}
           />
 
-          {/* Mobile gutter 8px; desktop unified to --form-grid-gap by the
-              contact density layer (the old `md:gap-2` never rendered). */}
-          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-            <Controller
-              name="budget"
-              control={control}
-              render={({ field }) => (
-                <ChipGroup
-                  name="budget"
-                  label="Budget"
-                  options={CONTACT_BUDGETS}
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.budget?.message}
-                  compact
-                />
-              )}
-            />
+          <Controller
+            name="budget"
+            control={control}
+            render={({ field }) => (
+              <ChipGroup
+                name="budget"
+                label="Budget"
+                options={CONTACT_BUDGETS}
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.budget?.message}
+                compact
+              />
+            )}
+          />
 
-            <Controller
-              name="timeline"
-              control={control}
-              render={({ field }) => (
-                <ChipGroup
-                  name="timeline"
-                  label="Timeline"
-                  options={CONTACT_TIMELINES}
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.timeline?.message}
-                  compact
-                />
-              )}
-            />
-          </div>
+          <Controller
+            name="timeline"
+            control={control}
+            render={({ field }) => (
+              <ChipGroup
+                name="timeline"
+                label="Timeline"
+                options={CONTACT_TIMELINES}
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.timeline?.message}
+                compact
+              />
+            )}
+          />
 
-          <div className="contact-form__message">
-            <Textarea
-              label="Project Description"
+          <div>
+            <label htmlFor="contact-message" className={LABEL_CLASS}>
+              Project Description
+            </label>
+            <textarea
+              id="contact-message"
               placeholder="Tell me about your project, goals, and anything you'd like me to know..."
               rows={2}
               maxLength={CONTACT_MESSAGE_MAX}
-              error={errors.message?.message}
+              aria-invalid={Boolean(errors.message)}
+              aria-describedby={
+                errors.message ? "contact-message-error" : undefined
+              }
+              className={cn(
+                CONTROL_CLASS,
+                "min-h-[60px] resize-none min-[900px]:min-h-[82px]",
+                errors.message && ERROR_CONTROL_CLASS,
+              )}
               {...messageField}
-              onFocus={() => playInputFocus()}
+              onFocus={(e) => {
+                playInputFocus();
+                scrollFocusedFieldIntoView(e.currentTarget);
+              }}
             />
+            {errors.message?.message ? (
+              <p
+                id="contact-message-error"
+                role="alert"
+                className="mt-1 font-sans text-[11.5px] text-red-400"
+              >
+                {errors.message.message}
+              </p>
+            ) : null}
             <MessageCounter control={control} />
           </div>
 
           {submissionError ? (
-            <p role="alert" aria-live="polite" className="text-sm text-error">
+            <p
+              role="alert"
+              aria-live="polite"
+              className="font-sans text-xs text-red-400"
+            >
               {submissionError}
             </p>
           ) : null}
@@ -326,35 +408,31 @@ export function ContactForm() {
             />
           </div>
 
-          {/* Button `lg` family base + named contact exception: 44px desktop
-              (fits the 100svh stage), 52px mobile (touch target). */}
-          <Button
+          <button
             type="submit"
-            size="lg"
-            fullWidth
-            sfx
             disabled={isSubmitting}
-            className="contact-form__submit group mt-0.5 min-h-[var(--form-submit-h-compact)] md:min-h-[var(--form-submit-h)] md:py-2.5 md:text-sm"
+            onClick={() => play("ui-click")}
+            className="group mt-1 inline-flex h-[42px] w-full cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.85)] bg-gradient-to-b from-[#FFFFFF]/95 to-[#E5E5E0]/90 backdrop-blur-md font-sans text-[11.5px] font-bold tracking-[0.08em] text-[#111111] uppercase shadow-[inset_0_2px_4px_rgba(255,255,255,0.95),inset_0_-4px_8px_rgba(17,17,17,0.14),0_12px_28px_rgba(0,0,0,0.32),0_3px_8px_rgba(0,0,0,0.16)] transition-[transform,opacity,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.015] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none min-[900px]:h-[46px] min-[900px]:text-[12px]"
           >
             {isSubmitting ? (
               <span className="inline-flex items-center gap-2.5">
                 <span
-                  className="h-4 w-4 rounded-full border border-primary-foreground/30 border-t-primary-foreground animate-spin"
+                  className="h-4 w-4 animate-spin rounded-full border border-[#111111]/30 border-t-[#111111]"
                   style={{ animationDuration: "0.85s" }}
                   aria-hidden="true"
                 />
-                Sending
+                SENDING
               </span>
             ) : (
               <span className="inline-flex items-center gap-2">
-                Let&apos;s Build Something Great
+                <span>LET&apos;S BUILD SOMETHING GREAT</span>
                 <ArrowUpRight
-                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
                   aria-hidden="true"
                 />
               </span>
             )}
-          </Button>
+          </button>
         </m.form>
       )}
     </AnimatePresence>

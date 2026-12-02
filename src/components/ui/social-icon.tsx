@@ -113,18 +113,18 @@ export function SocialIcon({ link, className }: SocialIconProps) {
       }}
       onClick={() => play("ui-click")}
       className={cn(
-        "group inline-flex min-h-10 w-fit max-w-full min-w-0 items-center gap-2 text-foreground-secondary transition-[transform,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] max-md:gap-1.5 md:min-h-11 md:gap-3",
-        "hover:translate-x-1 hover:text-foreground",
+        "group inline-flex min-h-[40px] w-fit max-w-full min-w-0 items-center gap-2.5 text-[rgba(246,246,244,0.85)] transition-[transform,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] lg:min-h-9",
+        "hover:translate-x-1 hover:text-[#F6F6F4]",
         "active:scale-[0.985] motion-reduce:transform-none motion-reduce:active:scale-100",
-        "focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]",
+        "focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/70",
         className,
       )}
     >
       <Icon
-        className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 ease-out group-hover:scale-110 md:h-5 md:w-5"
+        className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 ease-out group-hover:scale-105"
         aria-hidden="true"
       />
-      <span className="whitespace-nowrap font-sans text-[14px] font-medium tracking-wide md:text-base">
+      <span className="whitespace-nowrap font-sans text-[13.5px] font-medium tracking-[0.01em]">
         {link.label}
       </span>
     </a>

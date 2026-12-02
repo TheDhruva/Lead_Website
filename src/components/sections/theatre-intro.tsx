@@ -4,27 +4,64 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AnimatePresence, m } from "framer-motion";
 
-import { THEATRE_INTRO_LOAD_MS, THEATRE_INTRO_REVEAL_MS } from "@/constants";
+import { Parallax3D } from "@/components/motion/parallax-3d";
+import { THEATRE_INTRO_REVEAL_MS } from "@/constants";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
 import { useAudio } from "@/providers/audio-provider";
 import { useTheatreIntro } from "@/providers/theatre-intro-provider";
 
-const ENTRANCE_EASE = [0.16, 1, 0.3, 1] as const;
-const EXIT_EASE = [0.4, 0, 0.2, 1] as const;
-/** Short redundant-fade exits — the curtain owns the exit duration. */
-const EXIT_DURATION = 0.4;
-/** Signature curtain lift: opacity only (major cinematic, 600–900ms). */
-const CURTAIN_EXIT_DURATION = 0.6;
-const CURTAIN_EXIT_DELAY = 0.1;
+// Slow, unhurried Apple-style deceleration curves (~1.1s–1.6s choreography)
+const APPLE_EASE_OUT = [0.22, 1, 0.36, 1] as const;
+const TEXT_EXIT_DURATION = 0.55;
+const EARTH_EXIT_DURATION = 1.1;
+const DARK_VEIL_DELAY = 0.12;
+const DARK_VEIL_DURATION = 0.85; // Deepens into rich dark state by ~0.97s
+const CURTAIN_EXIT_DELAY = 0.98; // Smoothly eases into Hero after dark settle
+const CURTAIN_EXIT_DURATION = 1.15;
+const MIN_LOAD_MS = 2600;
+const MAX_LOAD_MS = 5000;
+
+const PRELOAD_ASSETS_DESKTOP = [
+  "/series-reel/space.webp",
+  "/series-reel/earth.webp",
+  "/series-reel/sky.webp",
+  "/series-reel/cloud.webp",
+  "/series-reel/meadow.webp",
+];
+
+const PRELOAD_ASSETS_MOBILE = [
+  "/series-reel/space-mobile.webp",
+  "/series-reel/earth-mobile.webp",
+  "/series-reel/sky-mobile.webp",
+  "/series-reel/cloud-mobile.webp",
+  "/series-reel/meadow-mobile.webp",
+];
+
+function getPreloadAssets() {
+  if (typeof window !== "undefined" && window.innerWidth < 768) {
+    return PRELOAD_ASSETS_MOBILE;
+  }
+  return PRELOAD_ASSETS_DESKTOP;
+}
 
 type IntroPhase = "reveal" | "loading" | "ready" | "exiting" | "gone";
+
+function preloadImage(src: string): Promise<void> {
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.onload = () => resolve();
+    img.onerror = () => resolve();
+    img.src = src;
+  });
+}
 
 export function TheatreIntro() {
   const { isReturning, enter, bootstrapped, markDeparting } = useTheatreIntro();
   const { unlockAudio, play } = useAudio();
   const prefersReducedMotion = useReducedMotion();
   const [phase, setPhase] = useState<IntroPhase>("reveal");
+  const [progress, setProgress] = useState(0);
   const handoffRef = useRef(false);
 
   useEffect(() => {
@@ -54,26 +91,16 @@ export function TheatreIntro() {
 
   const beginExit = useCallback(
     (fromUserGesture = false) => {
-      // Audio starts ONLY on explicit user gesture (click/key). No
-      // speculative ambient fetch on auto-exit — the 4MB bed downloads
-      // solely after the user opts into sound.
       if (fromUserGesture) {
         unlockFromGesture();
         requestAnimationFrame(() => {
-          // Layer A (low swell) + Layer B (transition air) together,
-          // resolving across the ~0.9s exit into the hero.
           play("intro-swell");
           play("hero-transition");
         });
       }
 
-      // Signal the hero to begin assembling during this exit transition
-      // so the handoff feels like one continuous composition. Deferred
-      // ~120ms so the intro owns the first beat of the exit while the
-      // hero is already stirring underneath the lifting curtain.
-      // Fire-and-forget is safe: markDeparting only touches the module
-      // snapshot (idempotent), never component state.
-      window.setTimeout(() => markDeparting(), 120);
+      // Signal Hero to assemble right as the dark transition veil begins parting
+      window.setTimeout(() => markDeparting(), 1080);
       setPhase((current) =>
         current === "reveal" || current === "loading" || current === "ready"
           ? "exiting"
@@ -83,18 +110,86 @@ export function TheatreIntro() {
     [play, unlockFromGesture, markDeparting],
   );
 
-  // Loading bar is a CSS animation (theatre-load-fill); when it finishes,
-  // advance without any per-frame React state. No RAF loop here.
-  const handleLoadAnimationEnd = useCallback(() => {
-    if (isReturning) {
-      window.setTimeout(() => beginExit(false), 120);
+  // Dynamic asset preloading + smooth progress interpolation during "loading"
+  useEffect(() => {
+    if (prefersReducedMotion || phase !== "loading") return;
+
+    let cancelled = false;
+    let rafId = 0;
+    const startTime = performance.now();
+    let loadedCount = 0;
+    const preloadAssets = getPreloadAssets();
+    const totalTasks = preloadAssets.length + 1; // images + document.fonts.ready
+    let allSettled = false;
+
+    const minFloor = MIN_LOAD_MS;
+
+    const markTaskDone = () => {
+      loadedCount += 1;
+      if (loadedCount >= totalTasks) {
+        allSettled = true;
+      }
+    };
+
+    preloadAssets.forEach((src) => {
+      void preloadImage(src).then(markTaskDone);
+    });
+
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      void document.fonts.ready.then(markTaskDone, markTaskDone);
     } else {
-      // Only the loading phase advances to "ready". The idle bar replays
-      // during "ready"; if its end lands mid-exit it must never revert
-      // an in-flight exit back to the prompt.
-      setPhase((current) => (current === "loading" ? "ready" : current));
+      markTaskDone();
     }
-  }, [isReturning, beginExit]);
+
+    const safetyTimer = window.setTimeout(() => {
+      allSettled = true;
+    }, MAX_LOAD_MS);
+
+    const tick = (now: number) => {
+      if (cancelled) return;
+
+      const elapsed = now - startTime;
+      const timeRatio = Math.min(1, elapsed / minFloor);
+      const assetRatio = loadedCount / totalTasks;
+
+      // Target tracks real asset completion, smoothly bounded by time
+      const target =
+        allSettled && elapsed >= minFloor
+          ? 100
+          : Math.min(
+              94,
+              Math.round((assetRatio * 0.6 + timeRatio * 0.4) * 100),
+            );
+
+      setProgress((prev) => {
+        if (target >= 100) return 100;
+        const next = prev + (target - prev) * 0.18;
+        return Math.max(prev, Math.min(99, Math.ceil(next)));
+      });
+
+      if (allSettled && elapsed >= minFloor) {
+        setProgress(100);
+        if (isReturning) {
+          window.setTimeout(() => {
+            if (!cancelled) beginExit(false);
+          }, 120);
+        } else {
+          setPhase((current) => (current === "loading" ? "ready" : current));
+        }
+        return;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(safetyTimer);
+    };
+  }, [prefersReducedMotion, phase, isReturning, beginExit]);
 
   useEffect(() => {
     if (prefersReducedMotion || phase !== "ready") return;
@@ -113,11 +208,6 @@ export function TheatreIntro() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [prefersReducedMotion, phase, beginExit]);
 
-  // NOTE: no auto-exit from "ready". First-time visitors wait here until
-  // they explicitly enter (click / Enter / Space / Skip / Escape) — that
-  // gesture is what opts them into background music. Returning visitors
-  // still fast-path through handleLoadAnimationEnd above.
-
   const exiting = phase === "exiting";
   const showEnterPrompt = phase === "ready";
   const showProgress = phase === "loading" || phase === "ready" || exiting;
@@ -134,10 +224,10 @@ export function TheatreIntro() {
           id="theatre-intro"
           role="dialog"
           aria-modal="true"
-          aria-label="Welcome to DHRUVA"
+          aria-label="Welcome to THE DHRUVA"
           aria-busy={phase === "loading" || undefined}
           className={cn(
-            "theatre-intro theatre-curtain fixed inset-0 z-[200] overflow-hidden",
+            "theatre-intro fixed inset-0 z-[200] min-h-[100vh] min-h-[100dvh] h-[100dvh] overflow-hidden bg-[#08080a] text-[#F6F6F4]",
             showEnterPrompt && "cursor-pointer",
           )}
           onClick={() => {
@@ -156,7 +246,7 @@ export function TheatreIntro() {
           transition={{
             duration: exiting ? CURTAIN_EXIT_DURATION : 0,
             delay: exiting ? CURTAIN_EXIT_DELAY : 0,
-            ease: EXIT_EASE,
+            ease: APPLE_EASE_OUT,
           }}
           onAnimationComplete={() => {
             if (phase !== "exiting") return;
@@ -168,21 +258,217 @@ export function TheatreIntro() {
             enter();
           }}
         >
-          <m.button
-            type="button"
-            className="theatre-stage__skip"
-            initial={{ opacity: 0, y: -8 }}
+          {/* Framer Space & Earth horizon background */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/series-reel/space.webp"
+            srcSet="/series-reel/space-mobile.webp 960w, /series-reel/space.webp 1920w"
+            sizes="100vw"
+            alt=""
+            width={1920}
+            height={1072}
+            fetchPriority="high"
+            decoding="async"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover select-none"
+          />
+
+          {/* THE DHRUVA slides up from behind the Earth's curvature (generous horizontal margins) */}
+          <div className="pointer-events-none absolute inset-x-0 top-[39%] z-10 flex -translate-y-1/2 justify-center px-8 text-center sm:top-[40%]">
+            <Parallax3D depth={14} tilt={2.4}>
+              <m.h2
+                className="font-condensed text-[clamp(2.5rem,7.8vw,6.75rem)] leading-[0.9] font-normal tracking-[-0.01em] text-[#F6F6F4] uppercase"
+                initial={{ opacity: 0, y: 44 }}
+                animate={
+                  exiting ? { opacity: 0, y: -12 } : { opacity: 1, y: 0 }
+                }
+                transition={{
+                  duration: exiting ? TEXT_EXIT_DURATION : 0.9,
+                  ease: APPLE_EASE_OUT,
+                }}
+              >
+                THE DHRUVA
+              </m.h2>
+            </Parallax3D>
+          </div>
+
+          {/* Earth horizon wrapped in centered container so Framer transform never overrides -translate-x-1/2 */}
+          <div className="pointer-events-none absolute top-[44%] left-1/2 z-[15] w-[210%] -translate-x-1/2 sm:top-[33%] sm:w-[132%]">
+            <Parallax3D depth={8} tilt={1.0}>
+              <m.img
+                src="/series-reel/earth.webp"
+                srcSet="/series-reel/earth-mobile.webp 960w, /series-reel/earth.webp 1920w"
+                sizes="100vw"
+                alt=""
+                width={1920}
+                height={1072}
+                fetchPriority="high"
+                decoding="async"
+                aria-hidden="true"
+                className="block h-auto w-full max-w-none origin-top select-none"
+                initial={{ opacity: 1, y: 0, scale: 1 }}
+                animate={
+                  exiting
+                    ? { opacity: 0, y: -180, scale: 1.25 }
+                    : { opacity: 1, y: 0, scale: 1 }
+                }
+                transition={{
+                  duration: exiting ? EARTH_EXIT_DURATION : 0.5,
+                  delay: exiting ? 0.08 : 0,
+                  ease: APPLE_EASE_OUT,
+                }}
+              />
+            </Parallax3D>
+          </div>
+
+          {/* Rich dark transition veil that settles the eye before fading into Hero */}
+          <m.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[18] bg-[#08080a]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: exiting ? 1 : 0 }}
+            transition={{
+              duration: exiting ? DARK_VEIL_DURATION : 0.2,
+              delay: exiting ? DARK_VEIL_DELAY : 0,
+              ease: APPLE_EASE_OUT,
+            }}
+          />
+
+          {/* Top chrome: CREATIVE PORTFOLIO & VOLUME 2026 (11px, 0.08em tracking, 28px + safe-area inset) */}
+          <m.header
+            className="relative z-20 flex items-center justify-between pl-[max(20px,env(safe-area-inset-left))] pr-[max(20px,env(safe-area-inset-right))] pt-[max(20px,env(safe-area-inset-top))] font-sans text-[11px] leading-none font-medium tracking-[0.08em] text-[#F6F6F4]/90 uppercase sm:pl-[max(28px,env(safe-area-inset-left))] sm:pr-[max(28px,env(safe-area-inset-right))] sm:pt-[max(28px,env(safe-area-inset-top))]"
+            initial={{ opacity: 0, y: 8 }}
             animate={
               exiting
-                ? { opacity: 0, y: -12 }
+                ? { opacity: 0, y: -10 }
                 : phase === "reveal"
-                  ? { opacity: 0, y: -8 }
+                  ? { opacity: 0, y: 8 }
                   : { opacity: 1, y: 0 }
             }
             transition={{
-              duration: exiting ? EXIT_DURATION : 0.5,
-              delay: exiting ? 0 : 0.3,
-              ease: ENTRANCE_EASE,
+              duration: exiting ? TEXT_EXIT_DURATION : 0.6,
+              delay: exiting ? 0 : 0.18,
+              ease: APPLE_EASE_OUT,
+            }}
+          >
+            <span>CREATIVE PORTFOLIO</span>
+            <span>VOLUME 2026</span>
+          </m.header>
+
+          {/* Tagline in front of Earth — 24px breathing room below headline */}
+          <div className="pointer-events-none absolute inset-x-0 top-[51%] z-20 mt-[24px] flex justify-center px-6 text-center sm:top-[50%]">
+            <Parallax3D depth={18} tilt={2.8}>
+              <m.p
+                className="max-w-[34rem] font-sans text-[13px] leading-[1.618] font-semibold tracking-[0.08em] text-[#F6F6F4]/95 uppercase sm:text-[15px]"
+                initial={{ opacity: 0, y: 10 }}
+                animate={
+                  exiting
+                    ? { opacity: 0, y: -10 }
+                    : phase === "reveal"
+                      ? { opacity: 0, y: 10 }
+                      : { opacity: 1, y: 0 }
+                }
+                transition={{
+                  duration: exiting ? TEXT_EXIT_DURATION : 0.65,
+                  delay: exiting ? 0 : 0.22,
+                  ease: APPLE_EASE_OUT,
+                }}
+              >
+                CREATING HIGH PERFORMANCE
+                <br />
+                ENVIRONMENTS FOR THE
+                <br />
+                AVANT GARDE
+              </m.p>
+            </Parallax3D>
+          </div>
+
+          {/* Bottom-left date stamp: 01/2005 (11px, 0.08em tracking, 28px + safe-area inset) */}
+          <m.span
+            className="pointer-events-none absolute bottom-[max(28px,env(safe-area-inset-bottom))] left-[max(28px,env(safe-area-inset-left))] z-20 font-sans text-[11px] leading-none font-medium tracking-[0.08em] text-[#F6F6F4]/90 uppercase"
+            initial={{ opacity: 0, y: 8 }}
+            animate={
+              exiting
+                ? { opacity: 0, y: -10 }
+                : phase === "reveal"
+                  ? { opacity: 0, y: 8 }
+                  : { opacity: 1, y: 0 }
+            }
+            transition={{
+              duration: exiting ? TEXT_EXIT_DURATION : 0.6,
+              delay: exiting ? 0 : 0.18,
+              ease: APPLE_EASE_OUT,
+            }}
+          >
+            01/2005
+          </m.span>
+
+          {/* Bottom-center dynamic progress bar + Click to enter prompt */}
+          <m.div
+            className="absolute inset-x-0 bottom-[max(28px,env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-2.5 px-6"
+            initial={{ opacity: 0, y: 8 }}
+            animate={
+              exiting
+                ? { opacity: 0, y: -10 }
+                : showProgress
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 8 }
+            }
+            transition={{
+              duration: exiting ? TEXT_EXIT_DURATION : 0.5,
+              ease: APPLE_EASE_OUT,
+            }}
+            aria-hidden={!showProgress}
+          >
+            <div
+              className="h-[2px] w-36 overflow-hidden rounded-full bg-white/20 sm:w-44"
+              role="progressbar"
+              aria-valuenow={progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Loading portfolio"
+            >
+              <span
+                className="block h-full w-full origin-left bg-[#F6F6F4] transition-transform duration-150 ease-out"
+                style={{ transform: `scaleX(${progress / 100})` }}
+                aria-hidden="true"
+              />
+            </div>
+
+            {showEnterPrompt ? (
+              <m.p
+                className="font-sans text-[11px] leading-none font-medium tracking-[0.08em] text-[#F6F6F4]/90 uppercase"
+                initial={{ opacity: 0, y: 6 }}
+                animate={
+                  !exiting ? { opacity: 1, y: 0 } : { opacity: 0, y: -8 }
+                }
+                transition={{ duration: 0.45, ease: APPLE_EASE_OUT }}
+              >
+                Click to enter
+              </m.p>
+            ) : (
+              <p className="font-sans text-[11px] leading-none font-medium tabular-nums tracking-[0.08em] text-[#F6F6F4]/60 uppercase">
+                {progress}%
+              </p>
+            )}
+          </m.div>
+
+          {/* Bottom-right Skip button (11px, 0.08em tracking, 28px + safe-area inset) */}
+          <m.button
+            type="button"
+            className="absolute right-[max(20px,env(safe-area-inset-right))] bottom-[max(20px,env(safe-area-inset-bottom))] z-25 inline-flex min-h-[40px] min-w-[44px] cursor-pointer items-center justify-end border-0 bg-transparent p-0 font-sans text-[11px] leading-none font-medium tracking-[0.08em] text-[#F6F6F4]/65 uppercase transition-colors hover:text-[#F6F6F4] focus-visible:text-[#F6F6F4] focus-visible:outline-none sm:right-[max(28px,env(safe-area-inset-right))] sm:bottom-[max(28px,env(safe-area-inset-bottom))]"
+            initial={{ opacity: 0, y: 8 }}
+            animate={
+              exiting
+                ? { opacity: 0, y: -10 }
+                : phase === "reveal"
+                  ? { opacity: 0, y: 8 }
+                  : { opacity: 1, y: 0 }
+            }
+            transition={{
+              duration: exiting ? TEXT_EXIT_DURATION : 0.6,
+              delay: exiting ? 0 : 0.18,
+              ease: APPLE_EASE_OUT,
             }}
             onClick={(event) => {
               event.stopPropagation();
@@ -191,170 +477,6 @@ export function TheatreIntro() {
           >
             Skip
           </m.button>
-
-          <m.header
-            className="theatre-stage__chrome"
-            initial={{ opacity: 0, y: -12 }}
-            animate={
-              exiting
-                ? { opacity: 0, y: -16 }
-                : phase === "reveal"
-                  ? { opacity: 0, y: -12 }
-                  : { opacity: 1, y: 0 }
-            }
-            transition={{
-              duration: exiting ? EXIT_DURATION : 0.58,
-              delay: exiting ? 0 : 0.3,
-              ease: ENTRANCE_EASE,
-            }}
-          >
-            <span>Creative Portfolio</span>
-            <span>VOL 2026</span>
-          </m.header>
-
-          <div className="theatre-stage__center">
-            <div className="theatre-stage__brand">
-              <div className="theatre-stage__title-row" aria-label="THE DHRUVA">
-                <m.div
-                  className="theatre-stage__the"
-                  aria-hidden="true"
-                  initial={{ opacity: 0 }}
-                  animate={
-                    exiting ? { opacity: 0, y: -12 } : { opacity: 1, y: 0 }
-                  }
-                  transition={
-                    exiting
-                      ? { duration: EXIT_DURATION, ease: ENTRANCE_EASE }
-                      : { duration: 0.55, ease: ENTRANCE_EASE }
-                  }
-                >
-                  {"THE".split("").map((letter, index) => (
-                    <m.span
-                      key={index}
-                      aria-hidden="true"
-                      className="theatre-stage__the-letter"
-                      initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{
-                        duration: 0.55,
-                        ease: ENTRANCE_EASE,
-                        delay: index * 0.02,
-                      }}
-                    >
-                      {letter}
-                    </m.span>
-                  ))}
-                </m.div>
-
-                {/* DHRUVA identity — letters assemble (signature); the row
-                    itself is static. A previous letterSpacing/scale/y tween
-                    here forced layout per frame for an imperceptible
-                    tracking shift — removed. The fade wrapper below owns
-                    the exit. */}
-                <div className="theatre-stage__dhruva-row" aria-hidden="true">
-                  <m.div
-                    className="theatre-stage__dhruva-fade"
-                    aria-hidden="true"
-                    initial={false}
-                    animate={exiting ? { opacity: 0 } : { opacity: 1 }}
-                    transition={
-                      exiting
-                        ? { delay: 0.1, duration: 0.4, ease: EXIT_EASE }
-                        : { duration: 0.01 }
-                    }
-                  >
-                    {"DHRUVA".split("").map((letter, index) => (
-                      <m.span
-                        key={index}
-                        aria-hidden="true"
-                        className="theatre-stage__dhruva-letter"
-                        initial={{
-                          opacity: 0,
-                          y: 14,
-                          scale: 0.96,
-                        }}
-                        animate={{
-                          opacity: 1,
-                          y: 0,
-                          scale: 1,
-                        }}
-                        transition={{
-                          duration: 0.6,
-                          ease: ENTRANCE_EASE,
-                          delay: 0.08 + index * 0.022,
-                        }}
-                      >
-                        {letter}
-                      </m.span>
-                    ))}
-                  </m.div>
-                </div>
-              </div>
-
-              <m.p
-                className="theatre-stage__tagline"
-                initial={{ opacity: 0, y: 22 }}
-                animate={
-                  exiting
-                    ? { opacity: 0, y: -18 }
-                    : phase === "reveal"
-                      ? { opacity: 0, y: 22 }
-                      : { opacity: 1, y: 0 }
-                }
-                transition={{
-                  duration: exiting ? EXIT_DURATION : 0.62,
-                  delay: exiting ? 0.05 : 0.35,
-                  ease: ENTRANCE_EASE,
-                }}
-              >
-                Curating high-performance
-                <br />
-                digital environments for the
-                <br />
-                avant-garde
-              </m.p>
-            </div>
-          </div>
-
-          <m.div
-            className="theatre-stage__footer"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: showProgress && !exiting ? 1 : 0 }}
-            transition={{ duration: 0.4, ease: ENTRANCE_EASE }}
-            aria-hidden={!showProgress}
-          >
-            <div
-              className="theatre-stage__progress"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Loading portfolio"
-            >
-              <span
-                key={phase === "loading" ? "loading-bar" : "idle-bar"}
-                className="theatre-stage__progress-fill theatre-load-fill"
-                style={{ animationDuration: `${THEATRE_INTRO_LOAD_MS}ms` }}
-                onAnimationEnd={handleLoadAnimationEnd}
-                aria-hidden="true"
-              />
-            </div>
-
-            <m.p
-              className={cn(
-                "theatre-stage__enter-prompt",
-                showEnterPrompt && "theatre-stage__enter-prompt--visible",
-              )}
-              initial={{ opacity: 0, y: 8 }}
-              animate={
-                showEnterPrompt && !exiting
-                  ? { opacity: 1, y: 0 }
-                  : { opacity: 0, y: 8 }
-              }
-              transition={{ duration: 0.42, ease: ENTRANCE_EASE }}
-            >
-              Press to enter & enable sound
-            </m.p>
-          </m.div>
         </m.div>
       ) : null}
     </AnimatePresence>

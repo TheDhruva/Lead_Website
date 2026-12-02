@@ -2,8 +2,8 @@
 
 import { useCallback } from "react";
 
-import { cancelGestureNavigation } from "@/lib/gesture-navigation-controller";
-import { navigateToSectionId } from "@/lib/section-registry";
+import { cancelGestureNavigation } from "@/lib/motion/gesture-navigation-controller";
+import { navigateToSectionId } from "@/lib/motion/section-registry";
 
 export function useSmoothScroll() {
   const scrollTo = useCallback((hrefOrId: string) => {

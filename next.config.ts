@@ -8,14 +8,14 @@ const CONTENT_SECURITY_POLICY = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "img-src 'self' data: blob:",
-  "media-src 'self' blob:",
+  "img-src 'self' data: blob: https://res.cloudinary.com",
+  "media-src 'self' blob: https://res.cloudinary.com",
   "font-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   // 'unsafe-inline' required by Next.js App Router inline flight/boot scripts;
   // upgrade to nonce-based CSP via middleware for strict-dynamic later.
   "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com",
-  "connect-src 'self' https://va.vercel-scripts.com",
+  "connect-src 'self' https://va.vercel-scripts.com https://*.supabase.co https://api.cloudinary.com",
   "upgrade-insecure-requests",
 ].join("; ");
 
@@ -48,6 +48,12 @@ const nextConfig: NextConfig = {
     dangerouslyAllowSVG: true,
     contentDispositionType: "attachment",
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+      },
+    ],
   },
 
   headers: async () => [
@@ -103,6 +109,15 @@ const nextConfig: NextConfig = {
     },
     {
       source: "/images/:path*",
+      headers: [
+        {
+          key: "Cache-Control",
+          value: "public, max-age=31536000, immutable",
+        },
+      ],
+    },
+    {
+      source: "/series-reel/:path*",
       headers: [
         {
           key: "Cache-Control",

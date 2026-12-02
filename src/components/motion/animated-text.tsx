@@ -45,18 +45,17 @@ interface AnimatedTextProps {
 }
 
 /**
- * Deterministic per-character displacement — composed, never random.
- * Cycles small directional nudges (left / down / right / up) with
- * alternating ±2deg rotation so every reload resolves identically.
+ * Deterministic per-character vertical rise — Apple-style subtle upward
+ * glide from just slightly below the baseline (never off-screen, no tilt).
  */
 const CHAR_DIRS = [
-  { x: -10, y: 6 },
-  { x: 5, y: 14 },
-  { x: 11, y: -5 },
-  { x: -6, y: -11 },
+  { x: 0, y: 16 },
+  { x: 0, y: 16 },
+  { x: 0, y: 16 },
+  { x: 0, y: 16 },
 ] as const;
 
-const CHAR_ROTS = [-1.5, 1, 1.75, -1.75] as const;
+const CHAR_ROTS = [0, 0, 0, 0] as const;
 
 interface BuiltWord {
   key: string;

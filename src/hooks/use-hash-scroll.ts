@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 
 import { resolveSectionId } from "@/constants";
-import { cancelGestureNavigation } from "@/lib/gesture-navigation-controller";
-import { navigateToSectionId } from "@/lib/section-registry";
+import { cancelGestureNavigation } from "@/lib/motion/gesture-navigation-controller";
+import { navigateToSectionId } from "@/lib/motion/section-registry";
 import { useTheatreIntro } from "@/providers/theatre-intro-provider";
 
 /**

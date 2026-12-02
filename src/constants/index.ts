@@ -1,16 +1,18 @@
 import type { NavItem } from "@/types";
 
 export const NAV_ITEMS: NavItem[] = [
-  { label: "Work", href: "#work" },
+  { label: "Home", href: "#work" },
   { label: "Services", href: "#services" },
   { label: "Videos", href: "#video" },
-  { label: "Web Designs", href: "#projects" },
+  { label: "Websites", href: "#projects" },
+  { label: "About Us", href: "#about" },
   { label: "Contact", href: "#contact" },
 ];
 
 export const SECTION_IDS = {
   theatreIntro: "theatre-intro",
   work: "work",
+  about: "about",
   services: "services",
   video: "video",
   projects: "projects",
@@ -19,7 +21,7 @@ export const SECTION_IDS = {
 
 /**
  * Canonical section order — the single source of truth for the one
- * continuous composition (Theatre Intro → Hero/Work → Services →
+ * continuous composition (Theatre Intro → Hero/Work → About → Services →
  * Video → Projects → Contact). Navigation, the active-section observer,
  * gesture intent, choreography, and settling all resolve against this
  * list; nothing may define its own copy.
@@ -29,6 +31,7 @@ export const SECTION_ORDER = [
   SECTION_IDS.services,
   SECTION_IDS.video,
   SECTION_IDS.projects,
+  SECTION_IDS.about,
   SECTION_IDS.contact,
 ] as const;
 

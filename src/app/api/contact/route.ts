@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
-import { resend } from "@/lib/resend";
+import { checkRateLimit, getClientIp } from "@/lib/integrations/rate-limit";
+import { resend } from "@/lib/integrations/resend";
 import { contactFormSchema } from "@/lib/validations/contact";
 
 const MAX_BODY_BYTES = 25 * 1024;

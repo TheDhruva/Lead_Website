@@ -67,7 +67,7 @@ export interface Project {
 export interface ProjectShowcaseRow {
   id: string;
   website: Project;
-  brands: readonly [Project, Project];
+  brands: readonly Project[];
 }
 
 export interface SocialLink {
@@ -80,4 +80,17 @@ export interface HeroPortrait {
   id: string;
   src: string;
   alt: string;
+}
+
+export interface BuiltProduct {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  tags: readonly string[];
+  /** Optional product screenshot path (e.g. "/images/tools/my-tool.webp"). */
+  image?: string | null;
+  imageAlt: string;
+  /** Optional external URL or internal anchor (e.g. "https://..." or "#contact"). */
+  href?: string;
 }

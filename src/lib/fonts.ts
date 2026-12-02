@@ -1,4 +1,9 @@
-import { Anton, Instrument_Serif, Manrope } from "next/font/google";
+import {
+  Anton,
+  Bowlby_One_SC,
+  Instrument_Serif,
+  Manrope,
+} from "next/font/google";
 
 /**
  * Phase 1 design system — exactly two families:
@@ -37,4 +42,13 @@ export const anton = Anton({
   display: "swap",
   preload: true,
   fallback: ["Arial Narrow", "sans-serif"],
+});
+
+export const bowlbyOneSc = Bowlby_One_SC({
+  subsets: ["latin"],
+  variable: "--font-bowlby",
+  weight: "400",
+  display: "swap",
+  preload: true,
+  fallback: ["Impact", "Arial Black", "sans-serif"],
 });

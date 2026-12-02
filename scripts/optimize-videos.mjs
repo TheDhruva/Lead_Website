@@ -41,6 +41,11 @@ const items = [
   { id: 4, aspect: "landscape" },
   { id: 5, aspect: "landscape" },
   { id: 6, aspect: "portrait" },
+  { id: 7, aspect: "landscape" },
+  { id: 8, aspect: "portrait" },
+  { id: 9, aspect: "landscape" },
+  { id: 10, aspect: "landscape" },
+  { id: 11, aspect: "portrait" },
 ];
 
 function run(command) {
@@ -78,8 +83,11 @@ function mobileScale(aspect) {
 }
 
 function preferBackup(id) {
-  const backup = path.join(backupDir, `showcase-${id}.mp4`);
-  return fs.existsSync(backup) ? backup : null;
+  for (const ext of ["mp4", "mov", "mkv", "webm"]) {
+    const backup = path.join(backupDir, `showcase-${id}.${ext}`);
+    if (fs.existsSync(backup)) return backup;
+  }
+  return null;
 }
 
 function encodeVariants(
@@ -87,18 +95,20 @@ function encodeVariants(
   aspect,
   { prefix, scale, h264Crf, hevcCrf, webmCrf },
 ) {
-  const h264Out = path.join(videosDir, `${prefix}.mp4`);
-  const h264Tmp = path.join(videosDir, `${prefix}.tmp.mp4`);
-  const hevcOut = path.join(videosDir, `${prefix}-hevc.mp4`);
-  const hevcTmp = path.join(videosDir, `${prefix}-hevc.tmp.mp4`);
-  const webmOut = path.join(videosDir, `${prefix}.webm`);
-  const webmTmp = path.join(videosDir, `${prefix}.tmp.webm`);
+  const h264Out = path.join(videosDir, `${prefix}-norm.mp4`);
+  const h264Tmp = path.join(videosDir, `${prefix}-norm.tmp.mp4`);
+  const hevcOut = path.join(videosDir, `${prefix}-hevc-norm.mp4`);
+  const hevcTmp = path.join(videosDir, `${prefix}-hevc-norm.tmp.mp4`);
+  const webmOut = path.join(videosDir, `${prefix}-norm.webm`);
+  const webmTmp = path.join(videosDir, `${prefix}-norm.tmp.webm`);
+  const audioNorm = '-af "loudnorm=I=-16:TP=-1.5:LRA=11"';
 
   console.log("  H.264 (with audio)…");
   run(
     [
       `ffmpeg -y -i "${input}"`,
       `-vf "${scale}"`,
+      audioNorm,
       `-c:v libx264 -preset slow -crf ${h264Crf}`,
       "-c:a aac -b:a 96k -ar 48000",
       "-movflags +faststart",
@@ -111,6 +121,7 @@ function encodeVariants(
     [
       `ffmpeg -y -i "${input}"`,
       `-vf "${scale}"`,
+      audioNorm,
       `-c:v libx265 -preset medium -crf ${hevcCrf} -tag:v hvc1`,
       "-c:a aac -b:a 96k -ar 48000",
       "-movflags +faststart",
@@ -123,6 +134,7 @@ function encodeVariants(
     [
       `ffmpeg -y -i "${input}"`,
       `-vf "${scale}"`,
+      audioNorm,
       `-c:v libvpx-vp9 -crf ${webmCrf} -b:v 0 -row-mt 1`,
       "-c:a libopus -b:a 64k",
       `"${webmTmp}"`,
@@ -147,12 +159,15 @@ function optimizeDesktopItem({ id, aspect }) {
   backupOriginal(input, `showcase-${id}.mp4`);
 
   const posterOut = path.join(postersDir, `showcase-${id}-poster.webp`);
+  const posterTmpPng = path.join(postersDir, `showcase-${id}-poster.tmp.png`);
   const scale = desktopScale(aspect);
 
   console.log("  poster frame…");
   run(
-    `ffmpeg -y -ss 00:00:01 -i "${input}" -frames:v 1 -vf "${scale}" -q:v 80 "${posterOut}"`,
+    `ffmpeg -y -ss 00:00:01 -i "${input}" -frames:v 1 -vf "${scale}" "${posterTmpPng}"`,
   );
+  run(`cwebp -q 80 "${posterTmpPng}" -o "${posterOut}"`);
+  fs.unlinkSync(posterTmpPng);
 
   const files = encodeVariants(input, aspect, {
     prefix: `showcase-${id}`,
@@ -169,9 +184,7 @@ function optimizeDesktopItem({ id, aspect }) {
 }
 
 function optimizeMobileItem({ id, aspect }) {
-  const source = fs.existsSync(path.join(backupDir, `showcase-${id}.mp4`))
-    ? path.join(backupDir, `showcase-${id}.mp4`)
-    : path.join(videosDir, `showcase-${id}.mp4`);
+  const source = preferBackup(id) ?? path.join(videosDir, `showcase-${id}.mp4`);
 
   if (!fs.existsSync(source)) {
     console.warn(`⚠ Skipping mobile showcase-${id}: source not found`);

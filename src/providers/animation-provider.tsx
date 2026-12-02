@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { LazyMotion, domAnimation } from "framer-motion";
+import { LazyMotion, domMax } from "framer-motion";
 
 interface AnimationProviderProps {
   children: ReactNode;
@@ -10,7 +10,7 @@ interface AnimationProviderProps {
 
 export function AnimationProvider({ children }: AnimationProviderProps) {
   return (
-    <LazyMotion features={domAnimation} strict>
+    <LazyMotion features={domMax} strict>
       {children}
     </LazyMotion>
   );

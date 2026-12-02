@@ -2,7 +2,10 @@
 
 import { useEffect } from "react";
 
-import { getScrollContainer, scrollContainerTo } from "@/lib/scroll-container";
+import {
+  getScrollContainer,
+  scrollContainerTo,
+} from "@/lib/scroll/scroll-container";
 
 /**
  * Keyboard scrolling for the custom scroll container.

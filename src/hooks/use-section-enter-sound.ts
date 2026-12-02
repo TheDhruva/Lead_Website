@@ -3,7 +3,7 @@
 import { type RefObject, useEffect, useRef } from "react";
 
 import type { SfxKey } from "@/constants/audio";
-import { getScrollContainer } from "@/lib/scroll-container";
+import { getScrollContainer } from "@/lib/scroll/scroll-container";
 import { useAudio } from "@/providers/audio-provider";
 
 /** Quiet period after a section-enter sound — absorbs boundary jitter. */

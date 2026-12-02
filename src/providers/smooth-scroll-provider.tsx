@@ -2,11 +2,11 @@
 
 import { type ReactNode, useEffect, useRef } from "react";
 
-import { SCROLL_CONTAINER_ID } from "@/lib/scroll-container";
+import { SCROLL_CONTAINER_ID } from "@/lib/scroll/scroll-container";
 import {
   type ScrollDirection,
   publishScrollMotion,
-} from "@/lib/scroll-motion-engine";
+} from "@/lib/scroll/scroll-motion-engine";
 import { useTheatreIntro } from "@/providers/theatre-intro-provider";
 
 interface SmoothScrollProviderProps {

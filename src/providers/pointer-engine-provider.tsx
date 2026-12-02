@@ -3,7 +3,7 @@
 import { type ReactNode, useEffect } from "react";
 
 import { useCanPointerReact } from "@/hooks/use-can-pointer-react";
-import { pointerEngine } from "@/lib/pointer-engine";
+import { pointerEngine } from "@/lib/motion/pointer-engine";
 
 interface PointerEngineProviderProps {
   children: ReactNode;

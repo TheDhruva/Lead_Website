@@ -6,9 +6,8 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { JsonLd } from "@/components/seo/json-ld";
-import { siteConfig } from "@/data";
-import { heroPortraits, videoItems } from "@/data";
-import { anton, instrumentSerif, manrope } from "@/lib/fonts";
+import { siteConfig, videoItems } from "@/data";
+import { anton, bowlbyOneSc, instrumentSerif, manrope } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import {
   AnimationProvider,
@@ -101,40 +100,40 @@ interface RootLayoutProps {
   children: ReactNode;
 }
 
-const structuredData: Record<string, unknown>[] = [
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "@id": `${siteConfig.url}/#organization`,
-    name: siteConfig.name,
-    url: siteConfig.url,
-    description: siteConfig.description,
-    logo: `${siteConfig.url}/favicon.png`,
-    sameAs: [
-      siteConfig.links.instagram,
-      siteConfig.links.youtube,
-      siteConfig.links.linkedin,
-      siteConfig.links.github,
-      siteConfig.links.twitter,
-    ].filter(
-      (href): href is string =>
-        typeof href === "string" && href.startsWith("http"),
-    ),
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "@id": `${siteConfig.url}/#website`,
-    url: siteConfig.url,
-    name: siteConfig.name,
-    description: siteConfig.description,
-    publisher: { "@id": `${siteConfig.url}/#organization` },
-    inLanguage: "en",
-  },
-];
+const structuredData: Record<string, unknown> = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${siteConfig.url}/#organization`,
+      name: siteConfig.name,
+      url: siteConfig.url,
+      description: siteConfig.description,
+      logo: `${siteConfig.url}/favicon.png`,
+      sameAs: [
+        siteConfig.links.instagram,
+        siteConfig.links.youtube,
+        siteConfig.links.linkedin,
+        siteConfig.links.github,
+        siteConfig.links.twitter,
+      ].filter(
+        (href): href is string =>
+          typeof href === "string" && href.startsWith("http"),
+      ),
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${siteConfig.url}/#website`,
+      url: siteConfig.url,
+      name: siteConfig.name,
+      description: siteConfig.description,
+      publisher: { "@id": `${siteConfig.url}/#organization` },
+      inLanguage: "en",
+    },
+  ],
+};
 
 export default function RootLayout({ children }: RootLayoutProps) {
-  const heroPreload = heroPortraits[0]?.src;
   // P1: first video poster only (never video files) — warms the video
   // section's cold entry without competing with LCP.
   const firstVideoPoster = videoItems[0]?.poster;
@@ -142,19 +141,24 @@ export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html
       lang="en"
-      className={cn(manrope.variable, instrumentSerif.variable, anton.variable)}
+      className={cn(
+        manrope.variable,
+        instrumentSerif.variable,
+        anton.variable,
+        bowlbyOneSc.variable,
+      )}
       suppressHydrationWarning
     >
       <head>
-        {heroPreload ? (
-          <link
-            rel="preload"
-            href={heroPreload}
-            as="image"
-            type="image/webp"
-            fetchPriority="high"
-          />
-        ) : null}
+        <link
+          rel="preload"
+          href="/series-reel/space.webp"
+          as="image"
+          type="image/webp"
+          imageSrcSet="/series-reel/space-mobile.webp 960w, /series-reel/space.webp 1920w"
+          imageSizes="100vw"
+          fetchPriority="high"
+        />
         {firstVideoPoster ? (
           <link
             rel="preload"

@@ -83,15 +83,12 @@ export function ChipGroup({
     >
       <legend
         id={labelId}
-        className="mb-3 block font-sans text-[13px] font-medium text-foreground"
+        className="mb-1.5 block font-sans text-[11px] font-medium tracking-[0.04em] text-[#F6F6F4] min-[900px]:mb-2 min-[900px]:text-[11.5px]"
       >
         {label}
       </legend>
-      {/* Neutral defaults: compact 6px / default 8px. The contact density
-          layer (`.contact-scene__panel … [role="radiogroup"]`) owns the
-          in-form values, so no breakpoint variant lives here. */}
       <div
-        className={cn("flex flex-wrap", compact ? "gap-1.5" : "gap-2")}
+        className={cn("flex flex-wrap gap-1.5")}
         role="radiogroup"
         aria-labelledby={labelId}
       >
@@ -114,15 +111,14 @@ export function ChipGroup({
               onClick={() => selectOption(option)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
-                "rounded-full border font-label-md transition-[border-color,background-color,color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]",
-                "active:scale-[0.985] motion-reduce:active:scale-100",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]",
-                compact
-                  ? "min-h-10 px-3 py-2 text-xs"
-                  : "min-h-[44px] px-3.5 py-2 text-sm",
+                "cursor-pointer rounded-full border font-sans text-[10.5px] leading-none transition-[border-color,background-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] min-[900px]:text-[11px]",
+                "inline-flex min-h-[32px] items-center px-2.5 py-1 min-[900px]:min-h-0 min-[900px]:px-[11px] min-[900px]:py-[6px]",
+                "active:scale-[0.98] motion-reduce:active:scale-100",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/70",
+                compact ? "" : "py-[7px]",
                 selected
-                  ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-sm)]"
-                  : "border-border bg-transparent text-foreground-secondary hover:border-border-hover hover:bg-card-hover hover:text-foreground",
+                  ? "border-[rgba(255,255,255,0.85)] bg-gradient-to-b from-[#FFFFFF] to-[#E6E6E2] font-semibold text-[#111111] shadow-[inset_0_2px_3px_rgba(255,255,255,0.95),inset_0_-2px_5px_rgba(17,17,17,0.14),0_4px_12px_rgba(0,0,0,0.28)]"
+                  : "border-[rgba(255,255,255,0.22)] bg-[rgba(246,246,244,0.09)] backdrop-blur-sm font-medium text-[rgba(246,246,244,0.85)] shadow-[inset_0_1px_2px_rgba(255,255,255,0.18),inset_0_-2px_4px_rgba(0,0,0,0.35),0_2px_8px_rgba(0,0,0,0.18)] hover:border-[rgba(255,255,255,0.38)] hover:bg-[rgba(246,246,244,0.15)] hover:text-[#F6F6F4]",
               )}
             >
               {option}

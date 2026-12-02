@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { m } from "framer-motion";
 import {
@@ -13,19 +13,25 @@ import {
 } from "lucide-react";
 
 import { AnimatedText } from "@/components/motion/animated-text";
+import { Parallax3D } from "@/components/motion/parallax-3d";
 import { Container } from "@/components/ui/container";
 import { VIDEO_PLAYBACK_VOLUME } from "@/constants/audio";
-import { videoItems } from "@/data";
+import { videoItems as defaultVideoItems } from "@/data";
 import { useCanPointerReact } from "@/hooks/use-can-pointer-react";
 import { useCinematicSection } from "@/hooks/use-cinematic-section";
-import { usePerformanceTier } from "@/hooks/use-performance-tier";
+import {
+  type PerformanceTier,
+  usePerformanceTier,
+} from "@/hooks/use-performance-tier";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useSectionEnterSound } from "@/hooks/use-section-enter-sound";
-import { isScrollActive } from "@/lib/scroll-bus";
-import { getScrollContainer } from "@/lib/scroll-container";
-import { subscribeScrollMotion } from "@/lib/scroll-motion-engine";
+import { getOptimizedMediaUrl } from "@/lib/cloudinary";
+import { getVideoSources } from "@/lib/media/video-source";
+import { fetchPortfolioItems, mapRowToVideoItem } from "@/lib/portfolio-items";
+import { isScrollActive } from "@/lib/scroll/scroll-bus";
+import { getScrollContainer } from "@/lib/scroll/scroll-container";
+import { subscribeScrollMotion } from "@/lib/scroll/scroll-motion-engine";
 import { cn } from "@/lib/utils";
-import { getVideoSources } from "@/lib/video-source";
 import { useAudio } from "@/providers/audio-provider";
 import type { VideoItem } from "@/types";
 
@@ -34,20 +40,51 @@ import type { VideoItem } from "@/types";
    The switch is a fast editorial CUT (300–500ms total):
    push → cut → settle. No bounce, no elastic easing.
    ───────────────────────────────────────────────────────────── */
-const VIDEO_SWITCH_MS = 360;
+const VIDEO_SWITCH_MS = 550;
 /** Bounded wait for the swapped source to become playable — never hangs. */
 const VIDEO_READY_TIMEOUT_MS = 900;
-const VIDEO_CUT_OFFSET_PX = 26;
-const VIDEO_EXIT_SCALE = 1.022;
-const VIDEO_ENTRY_SCALE = 0.985;
+const EASE_APPLE_SHEET = "cubic-bezier(0.32, 0.72, 0, 1)";
 
-const VIDEO_ENTRANCE_COMPOSITION_MS = 520;
 const PRELOAD_THRESHOLD = 0.75;
 /** Motion frames above this velocity pause decoding during the gesture. */
 const SCROLL_PAUSE_VELOCITY = 0.05;
 /** Silence after the last motion frame before playback resumes (150–250ms). */
 const SCROLL_SETTLE_RESUME_MS = 200;
-const EASE_CINEMATIC = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+const VIDEO_CATEGORIES = [
+  "All",
+  "Motion Graphic",
+  "Insta Reel",
+  "Gaming",
+  "Documentary",
+] as const;
+
+type VideoCategory = (typeof VIDEO_CATEGORIES)[number];
+
+function matchesVideoCategory(
+  item: VideoItem,
+  category: VideoCategory,
+): boolean {
+  if (category === "All") return true;
+  if (category === "Motion Graphic") {
+    return item.category.toLowerCase().includes("motion");
+  }
+  if (category === "Insta Reel") {
+    return (
+      item.aspect === "portrait" || item.category.toLowerCase().includes("reel")
+    );
+  }
+  if (category === "Gaming") {
+    const c = item.category.toLowerCase();
+    return c.includes("gameplay") || c.includes("gaming");
+  }
+  // Documentary: long-form / brand / talk / youtube landscape pieces
+  return (
+    item.aspect === "landscape" &&
+    !item.category.toLowerCase().includes("gameplay") &&
+    !item.category.toLowerCase().includes("motion")
+  );
+}
 
 function formatNum(n: number) {
   return String(n).padStart(2, "0");
@@ -65,137 +102,142 @@ function resolveDirection(from: number, to: number, total: number): 1 | -1 {
    Separators + typography + one lacquer micro-indicator carry
    the active state. Hover only touches transform/opacity.
    ───────────────────────────────────────────────────────────── */
-function VideoProjectRow({
-  item,
-  num,
-  isActive,
+function FilmstripDock({
+  items,
+  allItems,
+  activeId,
   entered,
   reduceMotion,
+  tier,
   onSelect,
   onHoverItem,
 }: {
-  item: VideoItem;
-  num: string;
-  isActive: boolean;
+  items: VideoItem[];
+  allItems: VideoItem[];
+  activeId: string;
   entered: boolean;
   reduceMotion: boolean;
+  tier: PerformanceTier;
   onSelect: (id: string) => void;
   onHoverItem?: (id: string) => void;
 }) {
-  // Small-mobile compaction (≤380px): narrower thumb + tighter gap
-  // frees ~28px for the truncating text column. Desktop untouched.
+  const dockBlur =
+    tier === "high"
+      ? "blur(16px)"
+      : tier === "balanced"
+        ? "blur(8px)"
+        : undefined;
+  const trackRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  // Auto-center the active item inside the playlist dock (vertical on mobile, horizontal on desktop)
+  useEffect(() => {
+    const track = trackRef.current;
+    const activeEl = itemRefs.current[activeId];
+    if (!track || !activeEl) return;
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      const targetTop =
+        activeEl.offsetTop - track.clientHeight / 2 + activeEl.clientHeight / 2;
+      track.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: reduceMotion ? "auto" : "smooth",
+      });
+    } else {
+      const targetLeft =
+        activeEl.offsetLeft - track.clientWidth / 2 + activeEl.clientWidth / 2;
+      track.scrollTo({
+        left: Math.max(0, targetLeft),
+        behavior: reduceMotion ? "auto" : "smooth",
+      });
+    }
+  }, [activeId, items.length, reduceMotion]);
+
   return (
-    <m.button
-      type="button"
-      initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+    <m.div
+      initial={reduceMotion ? false : { opacity: 0, y: 18 }}
       animate={entered ? { opacity: 1, y: 0 } : {}}
       transition={{
-        duration: VIDEO_ENTRANCE_COMPOSITION_MS / 1000,
-        ease: [0.22, 1, 0.36, 1],
-        // Rows are part of the section's structural composition. They
-        // enter together; per-row staggering made the rail visibly assemble
-        // after the player had already arrived.
-        delay: 0,
+        duration: reduceMotion ? 0 : 0.75,
+        delay: reduceMotion ? 0 : 0.14,
+        ease: [0.32, 0.72, 0, 1],
       }}
-      onClick={() => onSelect(item.id)}
-      onMouseEnter={() => onHoverItem?.(item.id)}
-      aria-label={`Play ${item.title}`}
-      aria-current={isActive ? "true" : undefined}
+      style={
+        dockBlur
+          ? { WebkitBackdropFilter: dockBlur, backdropFilter: dockBlur }
+          : undefined
+      }
       className={cn(
-        "group relative flex w-full items-center gap-3 py-3 text-left max-[380px]:gap-2",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "mx-auto mt-[10px] w-full max-w-[min(92vw,760px)] rounded-[20px] border border-[rgba(255,255,255,0.65)] p-[8px] shadow-[inset_0_2px_4px_rgba(255,255,255,0.85),inset_0_-3px_8px_rgba(17,17,17,0.08),0_12px_28px_rgba(17,17,17,0.09),0_2px_6px_rgba(17,17,17,0.05)]",
+        tier === "low"
+          ? "bg-[rgba(255,255,255,0.88)]"
+          : "bg-[rgba(255,255,255,0.42)]",
       )}
     >
-      {/* lacquer micro-indicator — active row only. 200ms (state
-          class) so selection feels immediate next to the 360ms cut. */}
-      <span
-        aria-hidden
-        className={cn(
-          "absolute top-1/2 left-0 h-6 w-[2px] -translate-y-1/2 rounded-full bg-[var(--accent-cherry)] transition-opacity duration-200",
-          isActive ? "opacity-100" : "opacity-0",
-        )}
-      />
-      <span
-        className={cn(
-          "w-7 shrink-0 pl-3 font-sans text-[11px] tabular-nums max-[380px]:w-6 max-[380px]:pl-2",
-          isActive ? "text-foreground" : "text-foreground-secondary",
-        )}
+      <div
+        ref={trackRef}
+        role="listbox"
+        aria-label="Video showcase selector"
+        className="relative flex max-h-[260px] flex-col gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-h-[300px] md:max-h-none md:flex-row md:items-center md:gap-2 md:overflow-x-auto md:overflow-y-hidden md:pr-0 md:pb-0.5"
       >
-        {num}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span
-          className={cn(
-            "block truncate font-sans text-[12px] tracking-[0.12em] transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            isActive
-              ? "font-bold text-foreground"
-              : "font-semibold text-foreground/75 group-hover:text-foreground",
-            "group-hover:translate-x-[6px] motion-reduce:group-hover:translate-x-0",
-            isActive && "translate-x-[4px]",
-          )}
-        >
-          {item.title.toUpperCase()}
-        </span>
-        <span className="block truncate text-[11px] text-foreground-secondary">
-          {item.meta}
-        </span>
-      </span>
-      <span className="relative h-[54px] w-[96px] shrink-0 overflow-hidden rounded-md bg-black max-[380px]:h-[45px] max-[380px]:w-[80px] sm:h-[62px] sm:w-[108px]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={item.poster}
-          alt=""
-          aria-hidden
-          loading="lazy"
-          decoding="async"
-          className={cn(
-            "h-full w-full object-cover transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            isActive ? "opacity-100" : "opacity-70 group-hover:opacity-100",
-          )}
-        />
-      </span>
-    </m.button>
-  );
-}
-
-/* ─────────────────────────────────────────────────────────────
-   VideoProjectList — "SELECTED WORK" index with live counter.
-   One shared component for desktop rail and mobile stack.
-   ───────────────────────────────────────────────────────────── */
-function VideoProjectList({
-  currentIndex,
-  entered,
-  reduceMotion,
-  onSelect,
-  onHoverItem,
-}: {
-  currentIndex: number;
-  entered: boolean;
-  reduceMotion: boolean;
-  onSelect: (id: string) => void;
-  onHoverItem?: (id: string) => void;
-}) {
-  return (
-    // One vertical scroller only (#scroll-container): the index is natural
-    // height at every breakpoint. A bounded inner rail used to trap wheel,
-    // trackpad, touch, and keyboard gestures inside the list — removed by
-    // design; the player + index compose within the section instead.
-    <div className="min-w-0">
-      <div className="flex flex-col divide-y divide-[var(--border)]">
-        {videoItems.map((item, idx) => (
-          <VideoProjectRow
-            key={item.id}
-            item={item}
-            num={formatNum(idx + 1)}
-            isActive={idx === currentIndex}
-            entered={entered}
-            reduceMotion={reduceMotion}
-            onSelect={onSelect}
-            onHoverItem={onHoverItem}
-          />
-        ))}
+        {items.map((item) => {
+          const globalIndex = allItems.findIndex((v) => v.id === item.id);
+          const isActive = item.id === activeId;
+          return (
+            <m.button
+              key={item.id}
+              ref={(el) => {
+                itemRefs.current[item.id] = el;
+              }}
+              layout={!reduceMotion}
+              transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
+              type="button"
+              role="option"
+              aria-selected={isActive}
+              onClick={() => onSelect(item.id)}
+              onMouseEnter={() => onHoverItem?.(item.id)}
+              className={cn(
+                "group relative flex w-full shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border p-1.5 pr-3 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] md:w-auto",
+                isActive
+                  ? "border-[#111111] bg-[#111111] text-[#F6F6F4] ring-1 ring-[#F6F6F4]/25"
+                  : "border-white/40 bg-white/45 text-[#111111] opacity-85 hover:bg-white/70 hover:opacity-100",
+              )}
+            >
+              <span className="relative h-[38px] w-[64px] shrink-0 overflow-hidden rounded-lg bg-[#111111]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={getOptimizedMediaUrl(item.poster, "image", 320)}
+                  alt=""
+                  width={320}
+                  height={180}
+                  aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <span
+                  className={cn(
+                    "font-sans text-[10px] font-semibold tracking-[0.12em] tabular-nums",
+                    isActive ? "text-[#EAB308]" : "text-[#111111]/55",
+                  )}
+                >
+                  {formatNum(globalIndex + 1)}
+                </span>
+                <span
+                  className={cn(
+                    "truncate font-sans text-[11px] font-semibold tracking-[0.06em] uppercase md:max-w-[110px]",
+                    isActive ? "text-[#F6F6F4]" : "text-[#111111]",
+                  )}
+                >
+                  {item.title}
+                </span>
+              </span>
+            </m.button>
+          );
+        })}
       </div>
-    </div>
+    </m.div>
   );
 }
 
@@ -223,9 +265,28 @@ export function VideoShowcase() {
   const sourcesLoadedRef = useRef<string | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
-  const { play, setVideoAudioActive, muted: globalMuted } = useAudio();
+  const { play, setVideoAudioActive } = useAudio();
 
+  const [items, setItems] = useState<VideoItem[]>(defaultVideoItems);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [activeCategory, setActiveCategory] = useState<VideoCategory>("All");
+  const filteredItems = useMemo(
+    () => items.filter((item) => matchesVideoCategory(item, activeCategory)),
+    [items, activeCategory],
+  );
+
+  useEffect(() => {
+    let active = true;
+    void fetchPortfolioItems("videos").then((rows) => {
+      if (!active || rows.length === 0) return;
+      setItems(rows.map(mapRowToVideoItem));
+      setCurrentIndex(0);
+      sourcesLoadedRef.current = null;
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [isSectionVisible, setIsSectionVisible] = useState(false);
   /**
    * Settle-debounced visibility — drives ONLY the play/pause media-pipeline
@@ -270,8 +331,8 @@ export function VideoShowcase() {
   // Explicit user stop (pause) — autoplay must not override it.
   const userPausedRef = useRef(false);
 
-  const total = videoItems.length;
-  const current: VideoItem = videoItems[currentIndex] ?? videoItems[0]!;
+  const total = items.length;
+  const current: VideoItem = items[currentIndex] ?? items[0]!;
 
   // keep refs in sync
   useEffect(() => {
@@ -280,15 +341,6 @@ export function VideoShowcase() {
   useEffect(() => {
     isMutedRef.current = isMuted;
   }, [isMuted]);
-  // Global mute is authoritative over every website-controlled sound,
-  // including <video> audio: while globally muted the element stays
-  // muted regardless of per-video intent; unmuting globally restores
-  // the user's stored per-video choice without resetting it.
-  useEffect(() => {
-    const v = activeRef.current;
-    if (!v) return;
-    v.muted = globalMuted || isMutedRef.current;
-  }, [globalMuted]);
   useEffect(() => {
     isPlayingRef.current = isPlaying;
   }, [isPlaying]);
@@ -364,13 +416,18 @@ export function VideoShowcase() {
     return () => window.clearTimeout(id);
   }, [isSectionVisible]);
 
-  // Poster bridge: warm every poster bitmap once (six small stills) so
-  // a film switch resolves from cache — poster → player ready → video,
-  // never poster → black → video. Fire-and-forget; failures fall back
-  // to the normal loading path.
+  // Poster bridge: warm poster bitmaps only after section initializes.
+  // Low-tier devices only warm current + next to avoid decoding all 6 stills.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    for (const item of videoItems) {
+    if (typeof window === "undefined" || !initialized) return;
+    const targets =
+      tier === "low"
+        ? [
+            items[currentIndexRef.current],
+            items[(currentIndexRef.current + 1) % items.length],
+          ].filter((x): x is VideoItem => Boolean(x))
+        : items;
+    for (const item of targets) {
       try {
         const img = new window.Image();
         (img as HTMLImageElement & { decoding?: string }).decoding = "async";
@@ -379,7 +436,7 @@ export function VideoShowcase() {
         // Non-fatal: the bridge <img> still loads normally.
       }
     }
-  }, []);
+  }, [initialized, tier, items]);
 
   // Imperative resume shared by the visibility gate and the
   // scroll-settle timer: plays only when every policy agrees (mounted,
@@ -395,14 +452,14 @@ export function VideoShowcase() {
     if (userPausedRef.current || autoplayBlockedRef.current) return;
     if (isPlayingRef.current || !v.paused) return;
     if (isScrollActive()) return;
-    v.muted = globalMuted || isMutedRef.current;
+    v.muted = isMutedRef.current;
     void v
       .play()
       .then(() => {
         if (!isMutedRef.current) setVideoAudioActive(true);
       })
       .catch(() => setAutoplayBlocked(true));
-  }, [globalMuted, setVideoAudioActive]);
+  }, [setVideoAudioActive]);
 
   // Visibility gate — the only React-state-driven media toggle, firing
   // solely on settled transitions (150ms debounce above), never per
@@ -416,6 +473,15 @@ export function VideoShowcase() {
       v.pause();
       if (!isMutedRef.current) setVideoAudioActive(false);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      // On low-tier devices, unload off-screen video to free hardware decoder memory
+      if (tier === "low" && sourcesLoadedRef.current !== null) {
+        v.removeAttribute("src");
+        while (v.firstChild) v.removeChild(v.firstChild);
+        try {
+          v.load();
+        } catch {}
+        sourcesLoadedRef.current = null;
+      }
     } else if (!scrollHoldRef.current) {
       // Resume autoplay when returning — unless the user explicitly
       // stopped or the scroll hold owns the pause.
@@ -425,6 +491,7 @@ export function VideoShowcase() {
     isSectionVisibleSettled,
     initialized,
     autoplayBlocked,
+    tier,
     tryResumePlayback,
     setVideoAudioActive,
   ]);
@@ -501,47 +568,46 @@ export function VideoShowcase() {
   // Fast cinematic cut on the player frame — transform/opacity only
   // (compositor), cancellable so rapid switching never stacks animations.
   // Single stable <video> element: no remount, no ref races. Deliberately
-  // no filter:blur() — fullscreen blur over a decoding video is paint per
-  // frame; the directional push + settle carries the cut instead.
-  const playCut = useCallback((dir: 1 | -1) => {
+  // Apple-principle video switch: gentle cross-dissolve + micro-scale
+  const playCut = useCallback((_dir: 1 | -1) => {
+    void _dir;
     const frame = frameRef.current;
     if (!frame || typeof frame.animate !== "function") return;
     try {
       cutAnimRef.current?.cancel();
       if (reducedMotionRef.current) {
         cutAnimRef.current =
-          frame.animate([{ opacity: 0.35 }, { opacity: 1 }], {
-            duration: 140,
+          frame.animate([{ opacity: 0.45 }, { opacity: 1 }], {
+            duration: 160,
             easing: "ease-out",
           }) ?? null;
         return;
       }
-      const x = dir * VIDEO_CUT_OFFSET_PX;
       cutAnimRef.current =
         frame.animate(
           [
             {
               opacity: 1,
-              transform: "translate3d(0, 0, 0) scale(1)",
+              transform: "scale(1)",
               offset: 0,
             },
             {
-              opacity: 0.55,
-              transform: `translate3d(${(-x * 0.5).toFixed(1)}px, 0, 0) scale(${VIDEO_EXIT_SCALE})`,
-              offset: 0.28,
+              opacity: 0,
+              transform: "scale(0.97)",
+              offset: 0.36,
             },
             {
               opacity: 0,
-              transform: `translate3d(${x.toFixed(1)}px, 0, 0) scale(${VIDEO_ENTRY_SCALE})`,
-              offset: 0.7,
+              transform: "scale(1.02)",
+              offset: 0.5,
             },
             {
               opacity: 1,
-              transform: "translate3d(0, 0, 0) scale(1)",
+              transform: "scale(1)",
               offset: 1,
             },
           ],
-          { duration: VIDEO_SWITCH_MS, easing: EASE_CINEMATIC },
+          { duration: VIDEO_SWITCH_MS, easing: EASE_APPLE_SHEET },
         ) ?? null;
     } catch {
       // WAAPI unavailable — state still updates, UI stays functional.
@@ -598,7 +664,7 @@ export function VideoShowcase() {
     const v = activeRef.current;
     if (!v) return;
     setAutoplayBlocked(false);
-    v.muted = globalMuted || isMutedRef.current;
+    v.muted = isMutedRef.current;
     v.volume = VIDEO_PLAYBACK_VOLUME;
 
     // Source swaps only when the item actually changes: visibility flips,
@@ -659,7 +725,6 @@ export function VideoShowcase() {
     current,
     initialized,
     isSectionVisibleSettled,
-    globalMuted,
     prefersReducedMotion,
     setVideoSources,
     setVideoAudioActive,
@@ -702,7 +767,7 @@ export function VideoShowcase() {
           tier !== "low"
         ) {
           preloadStartedRef.current = true;
-          const nextItem = videoItems[(currentIndexRef.current + 1) % total];
+          const nextItem = items[(currentIndexRef.current + 1) % total];
           if (nextItem && nextRef.current) {
             setVideoSources(nextRef.current, nextItem);
             nextRef.current.preload = "auto";
@@ -713,7 +778,7 @@ export function VideoShowcase() {
       if (!v.paused && !v.ended) rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
-  }, [setVideoSources, total, tier]);
+  }, [setVideoSources, total, tier, items]);
 
   const stopProgressLoop = useCallback(() => {
     if (rafRef.current) {
@@ -746,7 +811,7 @@ export function VideoShowcase() {
         v.currentTime / v.duration >= PRELOAD_THRESHOLD
       ) {
         preloadStartedRef.current = true;
-        const nextItem = videoItems[(currentIndexRef.current + 1) % total];
+        const nextItem = items[(currentIndexRef.current + 1) % total];
         if (nextItem && nextRef.current)
           setVideoSources(nextRef.current, nextItem);
       }
@@ -780,6 +845,7 @@ export function VideoShowcase() {
     stopProgressLoop,
     total,
     tier,
+    items,
     setVideoSources,
     commitIndex,
   ]);
@@ -822,14 +888,14 @@ export function VideoShowcase() {
 
   const goTo = useCallback(
     (targetId: string) => {
-      const idx = videoItems.findIndex((v) => v.id === targetId);
+      const idx = items.findIndex((v) => v.id === targetId);
       if (idx === -1 || idx === currentIndexRef.current) return;
       play("video-control");
       // picking a video is an explicit intent to watch — resume the autoplay chain
       userPausedRef.current = false;
       commitIndex(idx);
     },
-    [play, commitIndex],
+    [play, commitIndex, items],
   );
 
   // Desktop-only hover whisper — one tick per newly entered row,
@@ -849,12 +915,12 @@ export function VideoShowcase() {
     play("video-control");
     if (v.paused) {
       userPausedRef.current = false;
-      v.muted = globalMuted || isMutedRef.current;
+      v.muted = isMutedRef.current;
       void v
         .play()
         .then(() => {
           setIsPlaying(true);
-          if (!isMutedRef.current && !globalMuted) setVideoAudioActive(true);
+          if (!isMutedRef.current) setVideoAudioActive(true);
         })
         .catch(() => {
           setIsPlaying(false);
@@ -865,7 +931,7 @@ export function VideoShowcase() {
       v.pause();
       if (!isMutedRef.current) setVideoAudioActive(false);
     }
-  }, [play, setVideoAudioActive, globalMuted]);
+  }, [play, setVideoAudioActive]);
 
   const toggleMute = useCallback(
     (e?: React.MouseEvent) => {
@@ -873,13 +939,11 @@ export function VideoShowcase() {
       const v = activeRef.current;
       if (!v) return;
       play("video-control");
-      // Intent toggles from stored per-video choice (the element may be
-      // force-muted by global mute); the element obeys global OR intent.
       const next = !isMutedRef.current;
-      v.muted = globalMuted || next;
+      v.muted = next;
       isMutedRef.current = next;
       setIsMuted(next);
-      if (!next && !globalMuted) {
+      if (!next) {
         v.volume = VIDEO_PLAYBACK_VOLUME;
         if (v.paused) {
           // unmuting while paused starts playback so the tap does something audible
@@ -894,11 +958,11 @@ export function VideoShowcase() {
               setIsPlaying(false);
             });
         } else setVideoAudioActive(true);
-      } else if (next) {
+      } else {
         setVideoAudioActive(false);
       }
     },
-    [play, setVideoAudioActive, globalMuted],
+    [play, setVideoAudioActive],
   );
 
   const toggleFullscreen = useCallback(
@@ -920,237 +984,292 @@ export function VideoShowcase() {
   // is actually playing, so a cut never flashes black.
   const showPoster = !isPlaying || isTransitioning;
 
+  const handleSelectCategory = useCallback(
+    (category: VideoCategory) => {
+      play("ui-hover");
+      setActiveCategory(category);
+      const nextList = items.filter((item) =>
+        matchesVideoCategory(item, category),
+      );
+      if (nextList.length > 0 && !nextList.some((v) => v.id === current.id)) {
+        const idx = items.findIndex((v) => v.id === nextList[0]!.id);
+        if (idx !== -1) {
+          userPausedRef.current = false;
+          commitIndex(idx);
+        }
+      }
+    },
+    [play, current.id, commitIndex, items],
+  );
+
+  const pillBlur =
+    tier === "high"
+      ? "blur(10px)"
+      : tier === "balanced"
+        ? "blur(8px)"
+        : undefined;
+
   return (
     <section
       ref={sectionRef}
       id="video"
-      className="section-frame section-tone-videos !h-auto !min-h-0 !max-h-none relative overflow-visible py-6 md:pt-10 md:pb-[calc(var(--floating-nav-clearance)+1.25rem)] [@media(min-width:64rem)_and_(max-height:52rem)]:pt-6"
+      className="section-frame section-tone-videos relative flex min-h-[100dvh] flex-col items-center justify-center overflow-x-clip pt-[max(5.25rem,var(--nav-safe-top))] pb-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:py-12 md:pt-[max(5rem,var(--nav-safe-top))]"
       aria-labelledby="video-heading"
     >
-      {/* subtle cinematic atmosphere — warm/desaturated wash, felt not seen */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(60% 45% at 30% 30%, rgb(201 21 36 / 0.045), transparent 70%), radial-gradient(55% 50% at 75% 75%, rgb(23 21 21 / 0.06), transparent 70%)",
-        }}
-      />
-      <Container className="relative w-full max-w-none">
-        {/* ── editorial heading ──
-            Ownership split: cinematic scroll owns the outer wrapper,
-            Framer Motion owns the inner entrance wrapper. */}
-        <div className="cinematic-layer cinematic-layer--header section-heading">
-          <m.div
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
-            animate={enteredOnce ? { opacity: 1 } : {}}
-            transition={{
-              duration: VIDEO_ENTRANCE_COMPOSITION_MS / 1000,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-          >
-            <h2
-              id="video-heading"
-              className="text-center font-sans text-[min(clamp(3.5rem,7vw,6rem),calc((100vw-2.5rem)/5.2))] leading-[1.02] font-extrabold tracking-[-0.05em] text-foreground"
+      <Parallax3D depth={10} tilt={1.8} className="w-full">
+        <Container className="relative z-10 w-full max-w-none">
+          {/* ── compact editorial heading ── */}
+          <div className="cinematic-layer cinematic-layer--header mb-3 md:mb-5">
+            <m.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+              animate={enteredOnce ? { opacity: 1, y: 0 } : {}}
+              transition={{
+                duration: 0.7,
+                ease: [0.32, 0.72, 0, 1],
+              }}
             >
-              <AnimatedText segments="MOTION" level="word" />
-            </h2>
-          </m.div>
-        </div>
-
-        {/* ── showcase composition ──
-            Height-driven sizing: the grid caps at the largest width whose
-            16:9 player (+280px rail) still fits between the heading and
-            the floating-nav safe area — as large as possible, never
-            parked underneath the navigation. Below lg the player is
-            naturally full-width 16:9. */}
-        <div className="cinematic-layer cinematic-layer--media grid grid-cols-1 gap-6 lg:mx-auto lg:grid-cols-[minmax(0,1.75fr)_minmax(280px,0.72fr)] lg:items-start lg:max-w-[min(100%,calc((100svh-22rem)*16/9+19rem))]">
-          {/* ── cinematic player ── */}
-          <m.div
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
-            animate={enteredOnce ? { opacity: 1 } : {}}
-            transition={{
-              duration: VIDEO_ENTRANCE_COMPOSITION_MS / 1000,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-          >
-            <div
-              ref={playerWrapRef}
-              className="relative overflow-hidden rounded-lg bg-black shadow-[var(--shadow-lg)] ring-1 ring-black/10 dark:ring-white/10"
-            >
-              {/* PLAYER VIEWPORT — always 16:9. The media inside is
-                    contained (never cropped); unused area is plain ink. */}
-              <div
-                ref={frameRef}
-                className="relative aspect-video w-full overflow-hidden bg-black"
+              <h2
+                id="video-heading"
+                className="text-center font-condensed text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.02] font-normal tracking-[-0.01em] text-foreground uppercase"
               >
-                {/* poster bridge — keyed so each film resolves its own frame */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  key={`poster-${current.id}`}
-                  src={current.poster}
-                  alt=""
-                  aria-hidden
-                  loading="eager"
-                  decoding="async"
-                  className={cn(
-                    "absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ease-out motion-reduce:transition-none",
-                    showPoster ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <video
-                  ref={activeRef}
-                  className="absolute inset-0 h-full w-full bg-transparent object-contain"
-                  poster={current.poster}
-                  // Effective mute: global preference OR per-video intent.
-                  // React applies this on prop change; imperative paths
-                  // above enforce it synchronously between renders.
-                  muted={globalMuted || isMuted}
-                  playsInline
-                  disablePictureInPicture
-                  // "auto" once initialized: the early-init observer above
-                  // arms this off-screen, so first video bytes arrive before
-                  // entry instead of on the visible frame (same pattern the
-                  // two-window next-video preload already uses).
-                  preload={initialized ? "metadata" : "none"}
-                  aria-label={`${current.title}. ${current.meta}`}
-                />
+                <AnimatedText segments="VIDEOS" level="word" />
+              </h2>
+            </m.div>
+          </div>
 
-                {/* restrained metadata gradient — legibility only */}
+          {/* ── centered morphing cinema frame + category pills + bottom filmstrip dock ── */}
+          <div className="cinematic-layer cinematic-layer--media flex flex-col items-center">
+            <m.div
+              initial={
+                prefersReducedMotion
+                  ? false
+                  : { opacity: 0, scale: 0.94, y: 24 }
+              }
+              animate={enteredOnce ? { opacity: 1, scale: 1, y: 0 } : {}}
+              transition={{
+                duration: 0.85,
+                ease: [0.32, 0.72, 0, 1],
+              }}
+              className="mx-auto flex w-full justify-center"
+            >
+              <div
+                ref={playerWrapRef}
+                className={cn(
+                  "relative rounded-[24px] border border-[rgba(255,255,255,0.72)] p-[9px] shadow-[inset_0_2px_5px_rgba(255,255,255,0.9),inset_0_-4px_10px_rgba(17,17,17,0.10),0_24px_56px_-10px_rgba(17,17,17,0.20),0_4px_12px_rgba(17,17,17,0.08)]",
+                  tier === "low"
+                    ? "bg-[rgba(246,246,244,0.96)]"
+                    : "bg-[rgba(255,255,255,0.52)] backdrop-blur-[16px]",
+                  "transition-[width] duration-[550ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                  current.aspect === "portrait"
+                    ? "w-[min(84vw,calc(min(54vh,500px)*9/16))]"
+                    : "w-[min(92vw,calc(min(48vh,450px)*16/9))]",
+                )}
+              >
                 <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
-                />
-
-                {/* bottom info + controls */}
-                <div className="absolute inset-x-0 bottom-0 z-10">
-                  <m.div
-                    key={`meta-${current.id}`}
-                    initial={prefersReducedMotion ? false : { opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                    className="flex items-end justify-between gap-4 p-4 md:p-5"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-sans text-[10px] font-semibold tracking-[0.2em] text-white/85">
-                        {formatNum(currentIndex + 1)} /{" "}
-                        {current.title.toUpperCase()}
-                      </div>
-                      <div className="mt-1 max-w-[28rem] truncate font-sans text-[11px] tracking-[0.08em] text-white/70">
-                        {current.meta}
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={toggleMute}
-                        aria-label={isMuted ? "Unmute video" : "Mute video"}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:h-8 md:w-8"
-                      >
-                        {isMuted ? (
-                          <VolumeX className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                        ) : (
-                          <Volume2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={toggleFullscreen}
-                        aria-label={
-                          isFullscreen ? "Exit fullscreen" : "Enter fullscreen"
-                        }
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:h-8 md:w-8"
-                      >
-                        {isFullscreen ? (
-                          <Minimize className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                        ) : (
-                          <Maximize className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                        )}
-                      </button>
-                    </div>
-                  </m.div>
-                  {/* extremely thin progress — lacquer for played portion */}
-                  <div
-                    ref={progressRef}
-                    aria-hidden="true"
-                    className="pointer-events-none relative h-[2px] w-full bg-white/15"
-                    style={{ ["--progress" as string]: "0" }}
-                  >
-                    <div
-                      className="absolute inset-y-0 left-0 w-full origin-left bg-[var(--accent-cherry)]"
-                      style={{
-                        transform: "scaleX(var(--progress, 0))",
-                        transformOrigin: "left center",
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* cinematic play / pause — restrained circle, never huge.
-                    Idle: play is discoverable. Playing: the frame stays
-                    clean, pause reveals on hover/focus. */}
-                <button
-                  type="button"
-                  onClick={togglePlay}
-                  aria-label={
-                    isPlaying
-                      ? `Pause ${current.title}`
-                      : `Play ${current.title}`
-                  }
+                  ref={frameRef}
                   className={cn(
-                    "group absolute inset-0 z-[1] grid place-items-center transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60",
-                    isPlaying ? "bg-transparent" : "bg-black/20",
+                    "relative w-full overflow-hidden rounded-[14px] bg-black transition-[aspect-ratio] duration-[550ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                    current.aspect === "portrait"
+                      ? "aspect-[9/16]"
+                      : "aspect-video",
                   )}
                 >
-                  <span className="flex flex-col items-center gap-2">
-                    <span
-                      className={cn(
-                        "inline-flex h-[60px] w-[60px] items-center justify-center rounded-full border border-white/30 bg-black/55 text-white transition-[background-color,opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:scale-100 motion-reduce:transition-none md:h-[72px] md:w-[72px]",
-                        isPlaying
-                          ? "scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100"
-                          : "scale-100",
-                      )}
+                  {/* poster bridge — keyed so each film resolves its own frame */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    key={`poster-${current.id}`}
+                    src={current.poster}
+                    alt=""
+                    aria-hidden
+                    loading="eager"
+                    decoding="async"
+                    className={cn(
+                      "absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ease-out motion-reduce:transition-none",
+                      showPoster ? "opacity-100" : "opacity-0",
+                    )}
+                  />
+                  <video
+                    ref={activeRef}
+                    className="absolute inset-0 h-full w-full bg-transparent object-contain"
+                    poster={current.poster}
+                    // Effective mute: global preference OR per-video intent.
+                    // React applies this on prop change; imperative paths
+                    // above enforce it synchronously between renders.
+                    muted={isMuted}
+                    playsInline
+                    disablePictureInPicture
+                    // "auto" once initialized: the early-init observer above
+                    // arms this off-screen, so first video bytes arrive before
+                    // entry instead of on the visible frame (same pattern the
+                    // two-window next-video preload already uses).
+                    preload={initialized ? "metadata" : "none"}
+                    aria-label={`${current.title}. ${current.meta}`}
+                  />
+
+                  {/* restrained metadata gradient — legibility only */}
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+                  />
+
+                  {/* bottom controls */}
+                  <div className="absolute inset-x-0 bottom-0 z-10">
+                    <div className="flex items-end justify-end gap-4 p-4 md:p-5">
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={toggleMute}
+                          aria-label={isMuted ? "Unmute video" : "Mute video"}
+                          className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.48)] bg-[rgba(17,17,17,0.45)] backdrop-blur-md text-white shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_6px_rgba(0,0,0,0.55),0_6px_16px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-200 hover:bg-[rgba(17,17,17,0.62)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:h-9 md:w-9"
+                        >
+                          {isMuted ? (
+                            <VolumeX className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                          ) : (
+                            <Volume2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={toggleFullscreen}
+                          aria-label={
+                            isFullscreen
+                              ? "Exit fullscreen"
+                              : "Enter fullscreen"
+                          }
+                          className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.48)] bg-[rgba(17,17,17,0.45)] backdrop-blur-md text-white shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_6px_rgba(0,0,0,0.55),0_6px_16px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-200 hover:bg-[rgba(17,17,17,0.62)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:h-9 md:w-9"
+                        >
+                          {isFullscreen ? (
+                            <Minimize className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                          ) : (
+                            <Maximize className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                    {/* monochrome #F6F6F4 progress bar */}
+                    <div
+                      ref={progressRef}
+                      aria-hidden="true"
+                      className="pointer-events-none relative h-[2px] w-full bg-white/20"
+                      style={{ ["--progress" as string]: "0" }}
                     >
-                      {isPlaying ? (
-                        <Pause className="h-5 w-5 md:h-6 md:w-6" />
-                      ) : (
-                        <Play className="h-5 w-5 translate-x-px md:h-6 md:w-6" />
-                      )}
-                    </span>
-                    {!isPlaying ? (
-                      <span className="font-sans text-[10px] font-semibold tracking-[0.24em] text-white/0 transition-colors duration-300 group-hover:text-white/85 group-focus-visible:text-white/85 motion-reduce:transition-none">
-                        PLAY FILM
+                      <div
+                        className="absolute inset-y-0 left-0 w-full origin-left bg-[#F6F6F4]"
+                        style={{
+                          transform: "scaleX(var(--progress, 0))",
+                          transformOrigin: "left center",
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* cinematic play / pause — restrained circle, never huge.
+                    Idle: play is discoverable. Playing: the frame stays
+                    clean, pause reveals on hover/focus. */}
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label={
+                      isPlaying
+                        ? `Pause ${current.title}`
+                        : `Play ${current.title}`
+                    }
+                    className={cn(
+                      "group absolute inset-0 z-[1] grid place-items-center transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60",
+                      isPlaying ? "bg-transparent" : "bg-black/20",
+                    )}
+                  >
+                    <span className="flex flex-col items-center gap-2">
+                      <span
+                        className={cn(
+                          "inline-flex h-[60px] w-[60px] items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.52)] bg-[rgba(17,17,17,0.48)] backdrop-blur-md text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.34),inset_0_-4px_10px_rgba(0,0,0,0.55),0_12px_28px_rgba(0,0,0,0.35)] transition-[background-color,opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:scale-100 motion-reduce:transition-none md:h-[72px] md:w-[72px]",
+                          isPlaying
+                            ? "scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100"
+                            : "scale-100",
+                        )}
+                      >
+                        {isPlaying ? (
+                          <Pause className="h-5 w-5 md:h-6 md:w-6" />
+                        ) : (
+                          <Play className="h-5 w-5 translate-x-px md:h-6 md:w-6" />
+                        )}
                       </span>
-                    ) : null}
-                  </span>
-                </button>
+                      {!isPlaying ? (
+                        <span className="font-sans text-[10px] font-semibold tracking-[0.24em] text-white/0 transition-colors duration-300 group-hover:text-white/85 group-focus-visible:text-white/85 motion-reduce:transition-none">
+                          PLAY FILM
+                        </span>
+                      ) : null}
+                    </span>
+                  </button>
+                </div>
               </div>
+            </m.div>
+
+            {/* ── category filter pills ── */}
+            <div
+              role="tablist"
+              aria-label="Filter videos by category"
+              className="mt-[12px] flex w-full max-w-[96vw] flex-nowrap items-center justify-center gap-1 md:mt-[14px] md:w-auto md:max-w-none md:flex-wrap md:gap-[8px]"
+            >
+              {VIDEO_CATEGORIES.map((category) => {
+                const isSelected = activeCategory === category;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => handleSelectCategory(category)}
+                    style={
+                      isSelected || !pillBlur
+                        ? undefined
+                        : {
+                            WebkitBackdropFilter: pillBlur,
+                            backdropFilter: pillBlur,
+                          }
+                    }
+                    className={cn(
+                      "inline-flex min-h-[32px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-[7px] py-1 font-sans text-[9px] font-semibold tracking-[0.02em] uppercase transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] sm:px-3 sm:text-[10.5px] sm:tracking-[0.04em] md:min-h-[36px] md:px-[14px] md:py-[6px] md:text-[11px] md:tracking-[0.06em]",
+                      isSelected
+                        ? "bg-[#111111] text-[#F6F6F4]"
+                        : tier === "low"
+                          ? "border border-white/40 bg-[rgba(255,255,255,0.82)] text-[#111111] hover:bg-white"
+                          : "border border-white/40 bg-[rgba(255,255,255,0.45)] text-[#111111] hover:bg-white/75",
+                    )}
+                  >
+                    {category}
+                  </button>
+                );
+              })}
             </div>
-          </m.div>
 
-          {/* ── project index — rail on desktop, vertical stack on mobile ── */}
-          <VideoProjectList
-            currentIndex={currentIndex}
-            entered={enteredOnce}
-            reduceMotion={prefersReducedMotion}
-            onSelect={goTo}
-            onHoverItem={handleHoverItem}
+            {/* ── bottom filmstrip selector dock ── */}
+            <FilmstripDock
+              items={filteredItems}
+              allItems={items}
+              activeId={current.id}
+              entered={enteredOnce}
+              reduceMotion={prefersReducedMotion}
+              tier={tier}
+              onSelect={goTo}
+              onHoverItem={handleHoverItem}
+            />
+          </div>
+
+          {/* hidden next preload */}
+          <video
+            ref={nextRef}
+            aria-hidden
+            muted
+            playsInline
+            preload="none"
+            className="hidden"
           />
-        </div>
 
-        {/* hidden next preload */}
-        <video
-          ref={nextRef}
-          aria-hidden
-          muted
-          playsInline
-          preload="none"
-          className="hidden"
-        />
-
-        {/* compact bottom — mobile navbar already has its own safe area */}
-        <div className="h-2" aria-hidden />
-      </Container>
+          {/* compact bottom — mobile navbar already has its own safe area */}
+          <div className="h-2" aria-hidden />
+        </Container>
+      </Parallax3D>
     </section>
   );
 }

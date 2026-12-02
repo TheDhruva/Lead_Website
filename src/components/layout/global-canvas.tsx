@@ -1,5 +1,6 @@
 "use client";
 
+import { CinematicParallaxBackground } from "@/components/layout/cinematic-parallax-background";
 import { SECTION_ORDER } from "@/constants";
 import { useActiveSection } from "@/hooks/use-active-section";
 import { cn } from "@/lib/utils";
@@ -7,13 +8,11 @@ import { cn } from "@/lib/utils";
 /**
  * GlobalCanvas — one continuous atmosphere behind all content.
  *
- * A SINGLE static wash layer (merged section gradients on one element)
- * whose opacity follows the active section through CSS only: no scroll
- * listeners with React state, no per-frame work, no layout, and only
- * one fullscreen surface to composite. Sections themselves stay
- * transparent so chapters blend instead of cutting.
+ * Renders the high-resolution layered Series Reel parallax background
+ * underneath the subtle wash layer (frame-sequence canvas kept in
+ * cinematic-background-canvas.tsx as a saved fallback).
  *
- * Layer order: BACKGROUND → WASH → CONTENT → NAVIGATION.
+ * Layer order: BACKGROUND (SERIES REEL LAYERS) → WASH → CONTENT → NAVIGATION.
  */
 export function GlobalCanvas({ className }: { className?: string }) {
   const { activeId } = useActiveSection(SECTION_ORDER);
@@ -24,6 +23,7 @@ export function GlobalCanvas({ className }: { className?: string }) {
       data-wash={activeId}
       aria-hidden="true"
     >
+      <CinematicParallaxBackground />
       <div className="global-canvas__wash" />
     </div>
   );

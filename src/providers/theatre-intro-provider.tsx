@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { isReducedMotionPreferred } from "@/lib/media";
+import { isReducedMotionPreferred } from "@/lib/media/media";
 
 interface TheatreIntroContextValue {
   hasEntered: boolean;

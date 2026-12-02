@@ -21,7 +21,19 @@ function getDeviceCap(): DeviceCap {
   }
   const nav = navigator as Navigator & {
     deviceMemory?: unknown;
+    connection?: {
+      saveData?: boolean;
+      effectiveType?: string;
+    };
   };
+  if (
+    nav.connection?.saveData ||
+    nav.connection?.effectiveType === "slow-2g" ||
+    nav.connection?.effectiveType === "2g"
+  ) {
+    cachedCap = "low";
+    return cachedCap;
+  }
   const memory =
     typeof nav.deviceMemory === "number" ? nav.deviceMemory : undefined;
   if (typeof memory === "number" && memory <= 4) {

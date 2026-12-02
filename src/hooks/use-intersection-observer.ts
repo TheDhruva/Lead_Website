@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { getScrollContainer } from "@/lib/scroll-container";
+import { getScrollContainer } from "@/lib/scroll/scroll-container";
 
 interface UseIntersectionObserverOptions {
   threshold?: number | number[];

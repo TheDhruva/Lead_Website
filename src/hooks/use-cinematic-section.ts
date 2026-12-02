@@ -7,7 +7,7 @@ import {
   type CinematicSectionPreset,
   registerCinematicSection,
   unregisterCinematicSection,
-} from "@/lib/cinematic-scroll-coordinator";
+} from "@/lib/motion/cinematic-scroll-coordinator";
 
 export type { CinematicSectionPreset };
 

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { startGestureNavigation } from "@/lib/gesture-navigation-controller";
+import { startGestureNavigation } from "@/lib/motion/gesture-navigation-controller";
 
 /**
  * Mounts the hybrid gesture navigation controller once around the

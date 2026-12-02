@@ -12,7 +12,7 @@ import { useIntersectionObserver } from "@/hooks/use-intersection-observer";
 import {
   hashTargetsSection,
   subscribeLazySectionMount,
-} from "@/lib/lazy-section-mount";
+} from "@/lib/motion/lazy-section-mount";
 import { cn } from "@/lib/utils";
 
 interface LazySectionProps {

@@ -11,7 +11,7 @@ import {
 
 import { useInView } from "framer-motion";
 
-import { getScrollContainer } from "@/lib/scroll-container";
+import { getScrollContainer } from "@/lib/scroll/scroll-container";
 
 export type EnterExitState = "hidden" | "show" | "exit";
 

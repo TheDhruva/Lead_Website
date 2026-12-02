@@ -7,13 +7,13 @@ import {
   ACTIVE_SECTION_THRESHOLDS,
 } from "@/constants";
 import { useSmoothScroll } from "@/hooks/use-smooth-scroll";
-import { getScrollContainer } from "@/lib/scroll-container";
-import { getScrollMotionFrame } from "@/lib/scroll-motion-engine";
 import {
   getSectionChoreography,
   reportActiveSection,
   useSectionChoreography,
-} from "@/lib/section-choreography";
+} from "@/lib/motion/section-choreography";
+import { getScrollContainer } from "@/lib/scroll/scroll-container";
+import { getScrollMotionFrame } from "@/lib/scroll/scroll-motion-engine";
 
 /**
  * Active nav section — shared source of truth for desktop nav, mobile nav,

@@ -3,14 +3,18 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { m } from "framer-motion";
+
 import { AnimatedText } from "@/components/motion/animated-text";
+import { Parallax3D } from "@/components/motion/parallax-3d";
 import { Container } from "@/components/ui/container";
 import { MEDIA_DESKTOP } from "@/constants/breakpoints";
 import { services } from "@/data";
 import { useCinematicSection } from "@/hooks/use-cinematic-section";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { BLUR_PLACEHOLDER_DATA_URL } from "@/lib/image-placeholder";
-import { getScrollContainer } from "@/lib/scroll-container";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { BLUR_PLACEHOLDER_DATA_URL } from "@/lib/media/image-placeholder";
+import { getScrollContainer } from "@/lib/scroll/scroll-container";
 import { cn } from "@/lib/utils";
 import { useAudio } from "@/providers/audio-provider";
 
@@ -25,23 +29,39 @@ type Service = (typeof services)[number];
 function ServicePanel({
   service,
   isActive,
+  index,
+  revealed,
+  prefersReducedMotion,
   onActivate,
 }: {
   service: Service;
   isActive: boolean;
+  index: number;
+  revealed: boolean;
+  prefersReducedMotion: boolean;
   /** Fired on hover/focus/click — parent holds the canonical state. */
   onActivate: (id: string) => void;
 }) {
   return (
-    <article
+    <m.article
       onMouseEnter={() => onActivate(service.id)}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 28 }}
+      animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+      transition={{
+        duration: prefersReducedMotion ? 0 : 0.75,
+        delay: prefersReducedMotion ? 0 : revealed ? 0.12 + index * 0.07 : 0,
+        ease: [0.22, 1, 0.36, 1],
+      }}
       style={{ flexGrow: isActive ? 3.2 : 1 }}
       className={cn(
-        "service-acc group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card",
+        "service-acc group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[24px] border-[1.5px] border-[rgba(255,255,255,0.42)] bg-[rgba(11,12,14,0.68)] backdrop-blur-xl",
+        "shadow-[inset_0_3px_6px_rgba(255,255,255,0.34),inset_0_-6px_14px_rgba(0,0,0,0.55),0_20px_48px_rgba(11,12,14,0.28),0_6px_14px_rgba(11,12,14,0.14)]",
+        "transition-[flex-grow,border-color,box-shadow] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         "focus-within:ring-2 focus-within:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background-secondary)]",
-        "hover:z-[1] hover:border-border-hover hover:shadow-[var(--shadow-md)]",
-        "focus-within:z-[1] focus-within:border-border-hover focus-within:shadow-[var(--shadow-md)]",
-        isActive && "z-[1] border-border-hover shadow-[var(--shadow-md)]",
+        "hover:z-[1] hover:border-[rgba(255,255,255,0.56)] hover:shadow-[inset_0_3px_7px_rgba(255,255,255,0.42),inset_0_-6px_16px_rgba(0,0,0,0.6),0_26px_60px_rgba(11,12,14,0.34)]",
+        "focus-within:z-[1] focus-within:border-[rgba(255,255,255,0.56)]",
+        isActive &&
+          "z-[1] border-[rgba(255,255,255,0.56)] shadow-[inset_0_3px_7px_rgba(255,255,255,0.42),inset_0_-6px_16px_rgba(0,0,0,0.6),0_26px_60px_rgba(11,12,14,0.34)]",
       )}
     >
       {/* keyboard + touch control — focusing/selecting joins the same
@@ -67,16 +87,19 @@ function ServicePanel({
             alt={service.imageAlt}
             fill
             sizes="(max-width: 1024px) 33vw, 55vw"
-            className="object-cover"
-            // Below-fold and never LCP (the hero portrait owns LCP with its
-            // own preload). No `priority`: the desktop subtree is hidden
-            // on mobile, where a priority image would still download.
+            className="object-cover object-center"
             loading="lazy"
             placeholder="blur"
             blurDataURL={BLUR_PLACEHOLDER_DATA_URL}
           />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/20" />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to top, rgba(11,12,14,0.88) 0%, rgba(11,12,14,0.38) 55%, rgba(255,255,255,0.12) 100%)",
+          }}
+        />
       </div>
 
       {/* quiet state — centered title only, clearly secondary */}
@@ -87,48 +110,55 @@ function ServicePanel({
         )}
         aria-hidden="true"
       >
-        <h3 className="font-headline-lg text-[18px] leading-[1.05] font-extrabold tracking-[-0.02em] text-white/90 md:text-[19px]">
+        <h3 className="font-headline-lg text-[18px] leading-[1.05] font-extrabold tracking-[-0.02em] text-white/95 md:text-[19px]">
           {service.title.toUpperCase()}
         </h3>
       </div>
 
-      {/* focal state — title, description, capabilities.
-          Settles with the card: opacity + an 8px rise on the same
-          500ms clock as the media, so content feels attached to the
-          geometry (650ms) rather than floating above it. The rise is
-          transform-only; rapid hover reverses it mid-flight with no
-          stuck state — activeId is still the single source of truth. */}
+      {/* focal state — fixed min-width text container prevents mid-resize reflow; 160ms delayed content fade-slide */}
       <div
         className={cn(
-          "service-acc__focal relative z-10 flex h-full min-h-0 flex-col justify-end p-4 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:translate-y-0 motion-reduce:transition-none md:p-6 lg:p-7",
-          isActive
-            ? "translate-y-0 opacity-100"
-            : "pointer-events-none translate-y-2 opacity-0",
+          "service-acc__focal relative z-10 flex h-full min-h-0 flex-col justify-end p-4 md:p-6 lg:p-7",
+          isActive ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         aria-hidden="true"
       >
-        <div className="min-w-0">
-          {/* Wider measure (was 18rem): two calm lines instead of stacked
-              fragments. Type size untouched — measure does the work. */}
-          <h3 className="max-w-[22rem] font-headline-lg text-[clamp(2.2rem,3.5vw,4rem)] leading-[0.95] font-extrabold tracking-[-0.02em] text-balance text-white">
+        <div className="min-w-[300px] lg:min-w-[380px]">
+          <h3
+            className={cn(
+              "max-w-[22rem] font-headline-lg text-[clamp(2.2rem,3.5vw,4rem)] leading-[0.95] font-extrabold tracking-[-0.02em] text-balance text-white transition-[opacity,transform] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              isActive
+                ? "translate-y-0 opacity-100 delay-[80ms]"
+                : "translate-y-2 opacity-0",
+            )}
+          >
             {service.title}
           </h3>
-          <p className="mt-3 max-w-[28rem] font-body-md text-[16px] leading-[1.5] font-medium text-white/90">
-            {service.approach}
-          </p>
-          <ul className="mt-4 border-t border-white/15">
-            {service.focus.map((tag) => (
-              <li
-                key={tag}
-                className="border-b border-white/15 py-2 font-sans text-[11px] font-medium tracking-[0.04em] text-white/80"
-              >
-                {tag}
-              </li>
-            ))}
-          </ul>
+          <div
+            className={cn(
+              "transition-[opacity,transform] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              isActive
+                ? "translate-y-0 opacity-100 delay-[160ms]"
+                : "translate-y-[10px] opacity-0",
+            )}
+          >
+            <p className="mt-3 max-w-[28rem] font-body-md text-[16px] leading-[1.5] font-medium text-white/90">
+              {service.approach}
+            </p>
+            <ul className="mt-4 border-t border-white/15">
+              {service.focus.map((tag) => (
+                <li
+                  key={tag}
+                  className="border-b border-white/15 py-2 font-sans text-[11px] font-medium tracking-[0.04em] text-white/80"
+                >
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
-    </article>
+    </m.article>
   );
 }
 
@@ -222,8 +252,9 @@ function MobileStack({
             key={service.id}
             data-service-id={service.id}
             className={cn(
-              "relative overflow-hidden rounded-lg border border-border bg-card",
-              isExpanded && "border-border-hover shadow-[var(--shadow-md)]",
+              "relative overflow-hidden rounded-[22px] border-[1.5px] border-[rgba(255,255,255,0.42)] bg-[rgba(11,12,14,0.7)] backdrop-blur-xl shadow-[inset_0_3px_6px_rgba(255,255,255,0.32),inset_0_-6px_14px_rgba(0,0,0,0.52),0_16px_38px_rgba(11,12,14,0.24)]",
+              isExpanded &&
+                "border-[rgba(255,255,255,0.56)] shadow-[inset_0_3px_7px_rgba(255,255,255,0.4),inset_0_-6px_16px_rgba(0,0,0,0.58),0_22px_52px_rgba(11,12,14,0.32)]",
             )}
           >
             <button
@@ -289,15 +320,15 @@ function MobileStack({
               )}
             >
               <div className="min-h-0 overflow-hidden">
-                <div className="px-5 pt-1 pb-5">
-                  <p className="max-w-[26rem] text-[15px] leading-[1.5] font-medium text-foreground-secondary">
+                <div className="px-5 pt-2 pb-5">
+                  <p className="max-w-[26rem] text-[15px] leading-[1.5] font-medium text-white/85">
                     {service.approach}
                   </p>
-                  <ul className="mt-4 border-t border-border">
+                  <ul className="mt-4 border-t border-white/15">
                     {service.focus.map((t) => (
                       <li
                         key={t}
-                        className="border-b border-border py-2 font-sans text-[11px] font-medium tracking-[0.04em] text-foreground"
+                        className="border-b border-white/15 py-2 font-sans text-[11px] font-medium tracking-[0.04em] text-white/80"
                       >
                         {t}
                       </li>
@@ -315,6 +346,26 @@ function MobileStack({
 
 export function Services() {
   const sectionRef = useRef<HTMLElement>(null);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setRevealed(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { root: getScrollContainer(), threshold: 0.2 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   useCinematicSection(sectionRef, "services");
   const { play } = useAudio();
   // Canonical active service — desktop hover/focus/click and the
@@ -328,6 +379,7 @@ export function Services() {
   // mismatch. The 768–1023px band renders the mobile stack, keeping one
   // design language across the whole tablet range.
   const isDesktopLayout = useMediaQuery(MEDIA_DESKTOP);
+  const prefersReducedMotion = useReducedMotion();
   const mountedRef = useRef(false);
   // Explicit-tap hold: spy writes older than this timestamp are dropped.
   const spyHoldUntilRef = useRef(0);
@@ -359,54 +411,65 @@ export function Services() {
     <section
       ref={sectionRef}
       id="services"
-      className="section-frame section-tone-services !h-auto !min-h-0 !max-h-none overflow-visible py-8 md:py-10 lg:py-12"
+      className="section-frame section-tone-services relative !h-auto !min-h-[820px] !max-h-none overflow-hidden py-16 md:min-h-[900px] md:py-20 lg:py-24"
       aria-labelledby="services-heading"
     >
-      <Container className="w-full max-w-none">
-        <h2
-          id="services-heading"
-          className="cinematic-layer cinematic-layer--title section-heading text-center font-sans text-[min(clamp(3.5rem,7vw,6rem),calc((100vw-2.5rem)/5.2))] leading-[1.02] font-extrabold tracking-[-0.05em] text-foreground"
-        >
-          <AnimatedText segments="Services" level="word" />
-        </h2>
+      <Parallax3D depth={10} tilt={1.8} className="w-full">
+        <Container className="relative z-10 w-full max-w-none">
+          <m.h2
+            id="services-heading"
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+            animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.8,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="cinematic-layer cinematic-layer--title section-heading text-center font-condensed text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.02] font-normal tracking-[-0.01em] text-[#171515] uppercase"
+          >
+            <AnimatedText segments="Services" level="word" />
+          </m.h2>
 
-        {/* Desktop — state-driven accordion. Card height derives
+          {/* Desktop — state-driven accordion. Card height derives
             from viewport minus heading, navbar safe zone and
             breathing room, so cards always finish above the pill. */}
-        {isDesktopLayout ? (
-          <div className="hidden lg:block">
-            <div
-              className="cinematic-layer cinematic-layer--grid services-accordion flex h-[clamp(300px,calc(100svh-var(--nav-safe-top)-var(--floating-nav-clearance)-11rem),560px)] min-w-0 gap-3 lg:gap-5"
-              onMouseLeave={() => setActiveId(null)}
-            >
-              {services.map((service) => (
-                <ServicePanel
-                  key={service.id}
-                  service={service}
-                  isActive={activeId === service.id}
-                  onActivate={setActiveId}
-                />
-              ))}
+          {isDesktopLayout ? (
+            <div className="hidden lg:block">
+              <div
+                className="cinematic-layer cinematic-layer--grid services-accordion flex h-[clamp(300px,calc(100svh-var(--nav-safe-top)-var(--floating-nav-clearance)-11rem),560px)] min-w-0 gap-3 lg:gap-5"
+                onMouseLeave={() => setActiveId(null)}
+              >
+                {services.map((service, index) => (
+                  <ServicePanel
+                    key={service.id}
+                    service={service}
+                    index={index}
+                    revealed={revealed}
+                    prefersReducedMotion={prefersReducedMotion}
+                    isActive={activeId === service.id}
+                    onActivate={setActiveId}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        ) : (
-          /* Mobile — vertical scroll-spy stack (no carousel).
+          ) : (
+            /* Mobile — vertical scroll-spy stack (no carousel).
              Expansion keeps grid-rows (measured: discrete tap/spy commits,
              never continuous scroll work) — see implementation notes. */
-          <div className="lg:hidden">
-            <MobileStack
-              activeId={activeId}
-              onActiveChange={handleSpyChange}
-              onExplicitChange={handleExplicitChange}
-            />
-            {/* breathing room for floating navbar */}
-            <div
-              className="h-[max(1rem,calc(var(--nav-height)+env(safe-area-inset-bottom)+8px))]"
-              aria-hidden
-            />
-          </div>
-        )}
-      </Container>
+            <div className="lg:hidden">
+              <MobileStack
+                activeId={activeId}
+                onActiveChange={handleSpyChange}
+                onExplicitChange={handleExplicitChange}
+              />
+              {/* breathing room for floating navbar */}
+              <div
+                className="h-[max(1rem,calc(var(--nav-height)+env(safe-area-inset-bottom)+8px))]"
+                aria-hidden
+              />
+            </div>
+          )}
+        </Container>
+      </Parallax3D>
     </section>
   );
 }
