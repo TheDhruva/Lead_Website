@@ -203,8 +203,8 @@ export function ContactForm() {
             aria-hidden="true"
           />
           <p className="mt-4 max-w-sm font-sans text-sm leading-[1.65] text-[rgba(246,246,244,0.78)]">
-            I&apos;ll personally review your project and get back to you as soon
-            as possible.
+            I&apos;ll personally review your project and get back to you within
+            24 hours.
           </p>
           <p className="mt-6 font-sans text-sm text-[rgba(246,246,244,0.78)]">
             Talk soon.

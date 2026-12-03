@@ -60,22 +60,26 @@ function HeroIconCycle({
       aria-hidden="true"
       className="pointer-events-none relative z-20 -mx-[0.14em] inline-flex h-[1.05em] w-[1.05em] shrink-0 -translate-y-[0.04em] items-center justify-center select-none"
     >
-      {HERO_ICONS.map((src, idx) => (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          key={src}
-          src={src}
-          alt=""
-          width={256}
-          height={256}
-          decoding="async"
-          loading="eager"
-          style={{
-            visibility: idx === activeIndex ? "visible" : "hidden",
-          }}
-          className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_6px_14px_rgba(17,17,17,0.18)]"
-        />
-      ))}
+      {HERO_ICONS.map((src, idx) => {
+        const isActive = idx === activeIndex;
+        return (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            key={src}
+            src={src}
+            alt=""
+            width={256}
+            height={256}
+            decoding="async"
+            loading="eager"
+            style={{
+              opacity: isActive ? 1 : 0,
+              transform: isActive ? "scale(1)" : "scale(0.86)",
+            }}
+            className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_6px_14px_rgba(17,17,17,0.18)] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none"
+          />
+        );
+      })}
     </span>
   );
 }

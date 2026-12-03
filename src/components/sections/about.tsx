@@ -93,7 +93,7 @@ export function About() {
               : undefined
           }
           className={cn(
-            "w-[min(92vw,980px)] rounded-[24px] border border-[rgba(246,246,244,0.20)] p-6 shadow-[inset_0_2px_4px_rgba(255,255,255,0.16),inset_0_-5px_12px_rgba(0,0,0,0.42),0_26px_64px_rgba(24,6,12,0.42),0_6px_16px_rgba(24,6,12,0.20)] sm:p-8 md:mt-[48px] md:rounded-[28px] md:p-[clamp(28px,4vw,48px)]",
+            "w-[min(92vw,980px)] rounded-[24px] border border-[rgba(246,246,244,0.24)] p-6 shadow-[inset_0_2px_4px_rgba(255,255,255,0.20),inset_0_-5px_12px_rgba(0,0,0,0.50),0_26px_64px_rgba(24,6,12,0.42),0_6px_16px_rgba(24,6,12,0.20)] sm:p-8 md:mt-[48px] md:rounded-[28px] md:p-[clamp(28px,4vw,48px)]",
             tier === "low"
               ? "bg-[rgba(52,14,24,0.92)]"
               : "bg-[rgba(52,14,24,0.74)]",

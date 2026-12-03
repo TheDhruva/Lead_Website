@@ -2218,12 +2218,14 @@ html.theatre-settling [data-page-shell] {
   }
 }
 
-/* Off-screen rendering containment for deeper below-the-fold sections */
-#projects,
-#about,
-#contact {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 100dvh;
+/* Off-screen rendering containment for deeper below-the-fold sections (desktop only to prevent mobile scrollHeight jumps) */
+@media (min-width: 1024px) {
+  #projects,
+  #about,
+  #contact {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 100dvh;
+  }
 }
 
 @keyframes cloud-wave {

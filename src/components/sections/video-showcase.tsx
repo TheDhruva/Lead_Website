@@ -1002,6 +1002,24 @@ export function VideoShowcase() {
     [play, current.id, commitIndex, items],
   );
 
+  const handleShowcaseKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLElement>) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (filteredItems.length <= 1) return;
+      event.preventDefault();
+      const currentFilteredIdx = filteredItems.findIndex(
+        (item) => item.id === current.id,
+      );
+      const baseIdx = currentFilteredIdx === -1 ? 0 : currentFilteredIdx;
+      const step = event.key === "ArrowRight" ? 1 : -1;
+      const nextIdx =
+        (baseIdx + step + filteredItems.length) % filteredItems.length;
+      const nextItem = filteredItems[nextIdx];
+      if (nextItem) goTo(nextItem.id);
+    },
+    [filteredItems, current.id, goTo],
+  );
+
   const pillBlur =
     tier === "high"
       ? "blur(10px)"
@@ -1013,7 +1031,9 @@ export function VideoShowcase() {
     <section
       ref={sectionRef}
       id="video"
-      className="section-frame section-tone-videos relative flex min-h-[100dvh] flex-col items-center justify-center overflow-x-clip pt-[max(5.25rem,var(--nav-safe-top))] pb-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:py-12 md:pt-[max(5rem,var(--nav-safe-top))]"
+      tabIndex={-1}
+      onKeyDown={handleShowcaseKeyDown}
+      className="section-frame section-tone-videos relative flex min-h-[100dvh] flex-col items-center justify-center overflow-x-clip pt-[max(5.25rem,var(--nav-safe-top))] pb-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] outline-none md:py-12 md:pt-[max(5rem,var(--nav-safe-top))]"
       aria-labelledby="video-heading"
     >
       <Parallax3D depth={10} tilt={1.8} className="w-full">

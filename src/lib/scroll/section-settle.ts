@@ -113,9 +113,14 @@ export function startSectionSettle(): () => void {
     idleTimer = null;
     if (settling) return;
     if (typeof document !== "undefined" && document.hidden) return;
-    // Small-screen touch scrolling should remain continuous. Settling near a
-    // section boundary makes a normal swipe appear to jump unexpectedly.
-    if (!window.matchMedia(MEDIA_DESKTOP).matches) {
+    const activeEl =
+      typeof document !== "undefined" ? document.activeElement : null;
+    if (
+      activeEl &&
+      (activeEl.tagName === "INPUT" ||
+        activeEl.tagName === "TEXTAREA" ||
+        activeEl.tagName === "SELECT")
+    ) {
       gestureTracking = false;
       return;
     }
@@ -123,6 +128,7 @@ export function startSectionSettle(): () => void {
       gestureTracking = false;
       return;
     }
+    const isDesktop = window.matchMedia(MEDIA_DESKTOP).matches;
     // Navbar/CTA/hash navigation owns the scroll position while set —
     // never second-guess an in-flight programmatic travel.
     if (getSectionChoreography().navigating) {
@@ -220,7 +226,8 @@ export function startSectionSettle(): () => void {
     }
     if (best === null) return;
     if (bestDist < SETTLE_MIN_DELTA_PX) return;
-    if (bestDist > viewportH * SETTLE_MAX_DIST_RATIO) return;
+    const maxDistRatio = isDesktop ? SETTLE_MAX_DIST_RATIO : 0.28;
+    if (bestDist > viewportH * maxDistRatio) return;
     // If the user is reading inside a section taller than the viewport,
     // don't yank them back to its top edge when they deliberately scrolled down.
     if (

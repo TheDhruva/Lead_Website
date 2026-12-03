@@ -12,9 +12,11 @@ const APPLE_EASE = [0.22, 1, 0.36, 1] as const;
 
 interface MuteButtonProps {
   className?: string;
+  tone?: "light" | "dark";
 }
 
-export function MuteButton({ className }: MuteButtonProps) {
+export function MuteButton({ className, tone = "light" }: MuteButtonProps) {
+  const isDark = tone === "dark";
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
   const { muted, toggleMute, play, unlockAudio, unlocked } = useAudio();
@@ -69,14 +71,23 @@ export function MuteButton({ className }: MuteButtonProps) {
       className={cn(
         "relative inline-flex h-[40px] w-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full",
         // Glassmorphism + Claymorphism hybrid: translucent frosted shell + soft inflated 3D inner/outer depth
-        "border border-[rgba(255,255,255,0.65)]",
+        isDark
+          ? "border border-[rgba(246,246,244,0.24)] text-[#F6F6F4]"
+          : "border border-[rgba(255,255,255,0.65)] text-[#111111]",
         tier === "low"
-          ? "bg-[rgba(246,246,244,0.92)]"
-          : "bg-[rgba(255,255,255,0.42)] hover:bg-[rgba(255,255,255,0.58)]",
-        "shadow-[inset_0_2px_4px_rgba(255,255,255,0.88),inset_0_-3px_6px_rgba(17,17,17,0.12),0_6px_14px_rgba(17,17,17,0.10),0_2px_4px_rgba(17,17,17,0.06)]",
-        "active:shadow-[inset_0_2px_5px_rgba(17,17,17,0.16),inset_0_-1px_2px_rgba(255,255,255,0.65),0_2px_6px_rgba(17,17,17,0.08)]",
-        "text-[#111111] transition-[background-color,box-shadow,transform] duration-200",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]",
+          ? isDark
+            ? "bg-[rgba(22,22,26,0.92)]"
+            : "bg-[rgba(246,246,244,0.92)]"
+          : isDark
+            ? "bg-[rgba(246,246,244,0.12)] hover:bg-[rgba(246,246,244,0.20)]"
+            : "bg-[rgba(255,255,255,0.42)] hover:bg-[rgba(255,255,255,0.58)]",
+        isDark
+          ? "shadow-[inset_0_1px_2px_rgba(255,255,255,0.22),inset_0_-3px_6px_rgba(0,0,0,0.45),0_6px_14px_rgba(0,0,0,0.24)]"
+          : "shadow-[inset_0_2px_4px_rgba(255,255,255,0.88),inset_0_-3px_6px_rgba(17,17,17,0.12),0_6px_14px_rgba(17,17,17,0.10),0_2px_4px_rgba(17,17,17,0.06)]",
+        "transition-[background-color,border-color,box-shadow,color,transform] duration-300",
+        isDark
+          ? "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/70"
+          : "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]",
         className,
       )}
     >
@@ -94,7 +105,10 @@ export function MuteButton({ className }: MuteButtonProps) {
             className="flex items-center justify-center"
           >
             <VolumeX
-              className="h-4 w-4 text-[#111111]/75"
+              className={cn(
+                "h-4 w-4",
+                isDark ? "text-[#F6F6F4]/75" : "text-[#111111]/75",
+              )}
               strokeWidth={1.85}
               aria-hidden="true"
             />
@@ -112,7 +126,10 @@ export function MuteButton({ className }: MuteButtonProps) {
             className="flex items-center justify-center"
           >
             <Volume2
-              className="h-4 w-4 text-[#111111]"
+              className={cn(
+                "h-4 w-4",
+                isDark ? "text-[#F6F6F4]" : "text-[#111111]",
+              )}
               strokeWidth={1.85}
               aria-hidden="true"
             />

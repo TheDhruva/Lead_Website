@@ -43,6 +43,19 @@ function smoothstep(t: number): number {
   return c * c * (3 - 2 * c);
 }
 
+function setLayerStyle(
+  el: HTMLElement | null,
+  opacity: number,
+  transform?: string,
+): void {
+  if (!el) return;
+  el.style.opacity = String(opacity);
+  el.style.visibility = opacity <= 0.002 ? "hidden" : "visible";
+  if (transform !== undefined) {
+    el.style.transform = transform;
+  }
+}
+
 function segment(val: number, start: number, end: number): number {
   if (end <= start) return val >= end ? 1 : 0;
   return smoothstep((val - start) / (end - start));
@@ -144,8 +157,11 @@ export function CinematicParallaxBackground() {
           lerp(1.14, 1.08, dive) - pWorkToSvc * 0.04 - pSvcToVid * 0.03;
         const skyX = ptrX * 0.8;
         const skyY = -pWorkToSvc * 4 + ptrY * 0.6;
-        skyRef.current.style.opacity = String(skyOpacity);
-        skyRef.current.style.transform = `translate3d(${skyX.toFixed(2)}%, ${skyY.toFixed(2)}%, 0) scale(${skyScale.toFixed(4)})`;
+        setLayerStyle(
+          skyRef.current,
+          skyOpacity,
+          `translate3d(${skyX.toFixed(2)}%, ${skyY.toFixed(2)}%, 0) scale(${skyScale.toFixed(4)})`,
+        );
       }
 
       // 3. Left Cloud (appears on Hero behind text; right cloud lives in ForegroundRightCloud at z-20 above text)
@@ -153,8 +169,11 @@ export function CinematicParallaxBackground() {
       if (cloudLeftRef.current) {
         const x = lerp(-18, -2, skyIn) - pWorkToSvc * 36 + ptrX * 2.8;
         const y = lerp(-10, 0, skyIn) - pWorkToSvc * 18 + ptrY * 2.0;
-        cloudLeftRef.current.style.opacity = String(cloudOpacity);
-        cloudLeftRef.current.style.transform = `translate3d(${x.toFixed(2)}%, ${y.toFixed(2)}%, 0)`;
+        setLayerStyle(
+          cloudLeftRef.current,
+          cloudOpacity,
+          `translate3d(${x.toFixed(2)}%, ${y.toFixed(2)}%, 0)`,
+        );
       }
 
       // 4. Sunset / City / Shoreline Background (zoomed in on Websites, zooms out through About, completely zoomed out at Contact)
@@ -163,12 +182,15 @@ export function CinematicParallaxBackground() {
         const scale = lerp(1.38, 1.18, pProjToAbout) - pAboutToContact * 0.17;
         const x = ptrX * 0.9;
         const y = lerp(12, 5, pProjToAbout) - pAboutToContact * 5 + ptrY * 0.7;
-        sunsetSkyRef.current.style.opacity = String(sunsetOpacity);
-        sunsetSkyRef.current.style.transform = `translate3d(${x.toFixed(2)}%, ${y.toFixed(2)}%, 0) scale(${scale.toFixed(4)})`;
+        setLayerStyle(
+          sunsetSkyRef.current,
+          sunsetOpacity,
+          `translate3d(${x.toFixed(2)}%, ${y.toFixed(2)}%, 0) scale(${scale.toFixed(4)})`,
+        );
       }
       if (sunsetWarmthRef.current) {
         const warmOp = pVidToProj * (1 - pProjToAbout) * 0.28;
-        sunsetWarmthRef.current.style.opacity = String(warmOp);
+        setLayerStyle(sunsetWarmthRef.current, warmOp);
       }
 
       // 5. Meadow (daytime fades out on Videos -> Websites, revealing sunset-graded Meadow behind it)
@@ -182,14 +204,12 @@ export function CinematicParallaxBackground() {
       const meadowTransform = `translate3d(${meadowX.toFixed(2)}%, ${meadowY.toFixed(2)}%, 0) scale(${meadowScale.toFixed(4)})`;
       const meadowDayOpacity = (1 - pVidToProj) * (1 - pProjToAbout);
       const meadowSunsetOpacity = pVidToProj * (1 - pProjToAbout);
-      if (meadowSunsetRef.current) {
-        meadowSunsetRef.current.style.opacity = String(meadowSunsetOpacity);
-        meadowSunsetRef.current.style.transform = meadowTransform;
-      }
-      if (meadowRef.current) {
-        meadowRef.current.style.opacity = String(meadowDayOpacity);
-        meadowRef.current.style.transform = meadowTransform;
-      }
+      setLayerStyle(
+        meadowSunsetRef.current,
+        meadowSunsetOpacity,
+        meadowTransform,
+      );
+      setLayerStyle(meadowRef.current, meadowDayOpacity, meadowTransform);
 
       // 6. Left Framing Tree (right-side foreground tree lives in ForegroundRightTree at z-20)
       const treeDayOpacity = pSvcToVid * (1 - pVidToProj) * (1 - pProjToAbout);
@@ -199,26 +219,30 @@ export function CinematicParallaxBackground() {
       const treeLeftY = ptrY * 1.6;
       const treeLeftTransform = `translate3d(${treeLeftX.toFixed(2)}%, ${treeLeftY.toFixed(2)}%, 0)`;
 
-      if (treeSunsetLeftRef.current) {
-        treeSunsetLeftRef.current.style.opacity = String(treeSunsetOpacity);
-        treeSunsetLeftRef.current.style.transform = treeLeftTransform;
-      }
-      if (treeLeftRef.current) {
-        treeLeftRef.current.style.opacity = String(treeDayOpacity);
-        treeLeftRef.current.style.transform = treeLeftTransform;
-      }
+      setLayerStyle(
+        treeSunsetLeftRef.current,
+        treeSunsetOpacity,
+        treeLeftTransform,
+      );
+      setLayerStyle(treeLeftRef.current, treeDayOpacity, treeLeftTransform);
 
       // 7. Contact Palm Trees (independent smooth scroll parallax behind #contact cards)
       const palmY = lerp(8, 0, pAboutToContact) + ptrY * 1.5;
       if (palmRef.current) {
         const palmLeftX = lerp(-18, 0, pAboutToContact) + ptrX * 2.2;
-        palmRef.current.style.opacity = String(pAboutToContact);
-        palmRef.current.style.transform = `translate3d(${palmLeftX.toFixed(2)}%, ${palmY.toFixed(2)}%, 0)`;
+        setLayerStyle(
+          palmRef.current,
+          pAboutToContact,
+          `translate3d(${palmLeftX.toFixed(2)}%, ${palmY.toFixed(2)}%, 0)`,
+        );
       }
       if (palmRightRef.current) {
         const palmRightX = lerp(18, 0, pAboutToContact) + ptrX * 2.2;
-        palmRightRef.current.style.opacity = String(pAboutToContact);
-        palmRightRef.current.style.transform = `translate3d(${palmRightX.toFixed(2)}%, ${palmY.toFixed(2)}%, 0)`;
+        setLayerStyle(
+          palmRightRef.current,
+          pAboutToContact,
+          `translate3d(${palmRightX.toFixed(2)}%, ${palmY.toFixed(2)}%, 0)`,
+        );
       }
     };
 
@@ -356,10 +380,9 @@ export function CinematicParallaxBackground() {
         alt=""
         width={1774}
         height={887}
-        loading="lazy"
         decoding="async"
         className="absolute inset-y-0 -left-[4%] h-full w-[108%] max-w-none object-cover"
-        style={{ opacity: 0 }}
+        style={{ opacity: 0, visibility: "hidden" }}
       />
 
       {/* Daytime Blue Sky */}
@@ -375,7 +398,7 @@ export function CinematicParallaxBackground() {
         fetchPriority="high"
         decoding="async"
         className="absolute inset-y-0 -left-[4%] h-[108%] w-[108%] max-w-none object-cover"
-        style={{ opacity: 0 }}
+        style={{ opacity: 0, visibility: "hidden" }}
       />
 
       {/* Hero Left Flanking Cloud (behind text; right cloud lives in ForegroundRightCloud at z-20) */}
@@ -392,7 +415,7 @@ export function CinematicParallaxBackground() {
           fetchPriority="high"
           decoding="async"
           className="pointer-events-none absolute top-[6%] -left-[4%] w-[clamp(170px,48vw,700px)] object-contain max-sm:top-[16%] max-sm:-left-[10vw] max-sm:w-[clamp(160px,50vw,240px)]"
-          style={{ opacity: 0 }}
+          style={{ opacity: 0, visibility: "hidden" }}
         />
       </div>
 
@@ -406,10 +429,9 @@ export function CinematicParallaxBackground() {
         alt=""
         width={1920}
         height={1072}
-        loading="lazy"
         decoding="async"
         className="absolute inset-y-0 -left-[4%] h-full w-[108%] max-w-none object-cover object-bottom"
-        style={{ opacity: 0 }}
+        style={{ opacity: 0, visibility: "hidden" }}
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -420,10 +442,9 @@ export function CinematicParallaxBackground() {
         alt=""
         width={1920}
         height={1072}
-        loading="lazy"
         decoding="async"
         className="absolute inset-y-0 -left-[4%] h-full w-[108%] max-w-none object-cover object-bottom"
-        style={{ opacity: 0 }}
+        style={{ opacity: 0, visibility: "hidden" }}
       />
 
       {/* Subtle warm tint over meadow during sunset (skipped on low-tier GPUs) */}
@@ -431,7 +452,7 @@ export function CinematicParallaxBackground() {
         <div
           ref={sunsetWarmthRef}
           className="absolute inset-0 bg-gradient-to-b from-amber-500/20 via-rose-500/15 to-transparent mix-blend-soft-light"
-          style={{ opacity: 0 }}
+          style={{ opacity: 0, visibility: "hidden" }}
         />
       ) : null}
 
@@ -441,26 +462,28 @@ export function CinematicParallaxBackground() {
         <img
           ref={treeSunsetLeftRef}
           src={`${ASSET_BASE}/tree-sunset.webp`}
+          srcSet={`${ASSET_BASE}/tree-sunset-mobile.webp 680w, ${ASSET_BASE}/tree-sunset.webp 1122w`}
+          sizes="(max-width: 767px) 100vw, 94vw"
           alt=""
           width={1122}
           height={1402}
-          loading="lazy"
           decoding="async"
           className="pointer-events-none absolute -top-[89.9vh] -left-[58.5vw] h-[186.5vh] w-[93.3vw] max-w-none object-fill max-md:-left-[68vw] max-md:w-[100vw]"
-          style={{ opacity: 0 }}
+          style={{ opacity: 0, visibility: "hidden" }}
         />
       ) : null}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={treeLeftRef}
         src={`${ASSET_BASE}/tree.webp`}
+        srcSet={`${ASSET_BASE}/tree-mobile.webp 680w, ${ASSET_BASE}/tree.webp 1122w`}
+        sizes="(max-width: 767px) 100vw, 94vw"
         alt=""
         width={1122}
         height={1402}
-        loading="lazy"
         decoding="async"
         className="pointer-events-none absolute -top-[89.9vh] -left-[58.5vw] h-[186.5vh] w-[93.3vw] max-w-none object-fill max-md:-left-[68vw] max-md:w-[100vw]"
-        style={{ opacity: 0 }}
+        style={{ opacity: 0, visibility: "hidden" }}
       />
 
       {/* Contact Palm Trees — exact Framer Palm 1 (left) & Palm 2 (right) placement */}
@@ -471,22 +494,22 @@ export function CinematicParallaxBackground() {
         alt=""
         width={686}
         height={1080}
-        loading="lazy"
         decoding="async"
         className="pointer-events-none absolute -bottom-[46.7vh] -left-[36vw] h-[162vh] w-[64.4vw] max-w-none object-fill max-md:-bottom-[32dvh] max-md:-left-[44vw] max-md:h-[115dvh] max-md:w-[70vw]"
-        style={{ opacity: 0 }}
+        style={{ opacity: 0, visibility: "hidden" }}
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={palmRightRef}
         src={`${ASSET_BASE}/palm-2.webp`}
+        srcSet={`${ASSET_BASE}/palm-2-mobile.webp 800w, ${ASSET_BASE}/palm-2.webp 1920w`}
+        sizes="(max-width: 767px) 75vw, 1080px"
         alt=""
         width={1920}
         height={2898}
-        loading="lazy"
         decoding="async"
         className="pointer-events-none absolute -top-[26vh] -right-[36vw] h-[180vh] w-[75vw] max-w-[1080px] object-contain max-md:-top-[16dvh] max-md:-right-[44vw] max-md:h-[125dvh] max-md:w-[75vw]"
-        style={{ opacity: 0 }}
+        style={{ opacity: 0, visibility: "hidden" }}
       />
     </div>
   );
@@ -537,14 +560,8 @@ export function ForegroundRightTree() {
       const dayOpacity = pSvcToVid * (1 - pVidToProj) * (1 - pProjToAbout);
       const sunsetOpacity = pVidToProj * (1 - pProjToAbout);
 
-      if (rightTreeRef.current) {
-        rightTreeRef.current.style.opacity = String(dayOpacity);
-        rightTreeRef.current.style.transform = transform;
-      }
-      if (rightTreeSunsetRef.current) {
-        rightTreeSunsetRef.current.style.opacity = String(sunsetOpacity);
-        rightTreeSunsetRef.current.style.transform = transform;
-      }
+      setLayerStyle(rightTreeRef.current, dayOpacity, transform);
+      setLayerStyle(rightTreeSunsetRef.current, sunsetOpacity, transform);
     };
 
     const tick = (now: number) => {
@@ -634,13 +651,15 @@ export function ForegroundRightTree() {
         <img
           ref={rightTreeSunsetRef}
           src={`${ASSET_BASE}/tree-sunset.webp`}
+          srcSet={`${ASSET_BASE}/tree-sunset-mobile.webp 680w, ${ASSET_BASE}/tree-sunset.webp 1122w`}
+          sizes="(max-width: 767px) 115vw, 131vw"
           alt=""
           width={1122}
           height={1402}
-          loading="lazy"
           decoding="async"
           style={{
             opacity: 0,
+            visibility: "hidden",
             maskImage:
               "linear-gradient(to bottom, transparent 0%, black 14%, black 100%)",
             WebkitMaskImage:
@@ -653,13 +672,15 @@ export function ForegroundRightTree() {
       <img
         ref={rightTreeRef}
         src={`${ASSET_BASE}/tree.webp`}
+        srcSet={`${ASSET_BASE}/tree-mobile.webp 680w, ${ASSET_BASE}/tree.webp 1122w`}
+        sizes="(max-width: 767px) 115vw, 131vw"
         alt=""
         width={1122}
         height={1402}
-        loading="lazy"
         decoding="async"
         style={{
           opacity: 0,
+          visibility: "hidden",
           maskImage:
             "linear-gradient(to bottom, transparent 0%, black 14%, black 100%)",
           WebkitMaskImage:
@@ -708,8 +729,11 @@ export function ForegroundRightCloud() {
       const cloudOpacity = skyIn * (1 - pWorkToSvc);
       const x = lerp(18, 2, skyIn) + pWorkToSvc * 36 + ptrX * 4.2;
       const y = lerp(-10, 0, skyIn) - pWorkToSvc * 18 + ptrY * 2.8;
-      cloudRightRef.current.style.opacity = String(cloudOpacity);
-      cloudRightRef.current.style.transform = `translate3d(${x.toFixed(2)}%, ${y.toFixed(2)}%, 0)`;
+      setLayerStyle(
+        cloudRightRef.current,
+        cloudOpacity,
+        `translate3d(${x.toFixed(2)}%, ${y.toFixed(2)}%, 0)`,
+      );
     };
 
     const tick = (now: number) => {
@@ -849,7 +873,7 @@ export function ForegroundRightCloud() {
           fetchPriority="high"
           decoding="async"
           className="pointer-events-none absolute -right-[2%] bottom-[12%] w-[clamp(170px,44vw,680px)] object-contain select-none max-sm:top-auto max-sm:bottom-[18%] max-sm:-right-[10vw] max-sm:w-[clamp(160px,48vw,230px)]"
-          style={{ opacity: 0 }}
+          style={{ opacity: 0, visibility: "hidden" }}
         />
       </div>
     </div>

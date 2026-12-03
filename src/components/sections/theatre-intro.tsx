@@ -19,7 +19,7 @@ const DARK_VEIL_DELAY = 0.12;
 const DARK_VEIL_DURATION = 0.85; // Deepens into rich dark state by ~0.97s
 const CURTAIN_EXIT_DELAY = 0.98; // Smoothly eases into Hero after dark settle
 const CURTAIN_EXIT_DURATION = 1.15;
-const MIN_LOAD_MS = 2600;
+const MIN_LOAD_MS = 1400;
 const MAX_LOAD_MS = 5000;
 
 const PRELOAD_ASSETS_DESKTOP = [

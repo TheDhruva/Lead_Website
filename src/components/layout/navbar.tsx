@@ -139,6 +139,14 @@ export function Navbar() {
   ];
 
   const filledId = hoveredId ?? activeNavId ?? SECTION_IDS.contact;
+  const isDarkSection =
+    displayId === SECTION_IDS.video ||
+    displayId === SECTION_IDS.projects ||
+    displayId === SECTION_IDS.about ||
+    displayId === SECTION_IDS.contact;
+  const pillFillClass = isDarkSection
+    ? "pointer-events-none absolute inset-0 z-0 rounded-full border border-[rgba(246,246,244,0.22)] bg-[rgba(246,246,244,0.16)] shadow-[inset_0_1px_2px_rgba(255,255,255,0.22),0_4px_12px_rgba(0,0,0,0.25)]"
+    : "pointer-events-none absolute inset-0 z-0 rounded-full bg-gradient-to-b from-[#2C2C32] to-[#0D0D10] shadow-[inset_0_2px_3px_rgba(255,255,255,0.32),inset_0_-3px_6px_rgba(0,0,0,0.7),0_4px_12px_rgba(17,17,17,0.32)]";
   const fillTransition = {
     type: "spring" as const,
     stiffness: 360,
@@ -162,10 +170,17 @@ export function Navbar() {
                 : undefined
             }
             className={cn(
-              "navbar__inner relative z-10 flex h-[52px] w-[min(92%,1160px)] items-center justify-between gap-2 rounded-full border border-[rgba(255,255,255,0.68)] p-[6px_6px_6px_10px] shadow-[inset_0_2px_4px_rgba(255,255,255,0.88),inset_0_-3px_8px_rgba(17,17,17,0.09),0_14px_34px_rgba(17,17,17,0.10),0_3px_8px_rgba(17,17,17,0.06)] sm:gap-3",
+              "navbar__inner relative z-10 flex h-[52px] w-[min(92%,1160px)] items-center justify-between gap-2 rounded-full p-[6px_6px_6px_10px] transition-[background-color,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:gap-3",
+              isDarkSection
+                ? "border border-[rgba(246,246,244,0.22)] shadow-[inset_0_2px_4px_rgba(255,255,255,0.16),inset_0_-3px_8px_rgba(0,0,0,0.45),0_14px_34px_rgba(0,0,0,0.28),0_3px_8px_rgba(0,0,0,0.14)]"
+                : "border border-[rgba(255,255,255,0.68)] shadow-[inset_0_2px_4px_rgba(255,255,255,0.88),inset_0_-3px_8px_rgba(17,17,17,0.09),0_14px_34px_rgba(17,17,17,0.10),0_3px_8px_rgba(17,17,17,0.06)]",
               tier === "low"
-                ? "bg-[rgba(245,244,240,0.92)]"
-                : "bg-[rgba(255,255,255,0.38)]",
+                ? isDarkSection
+                  ? "bg-[rgba(14,14,18,0.92)]"
+                  : "bg-[rgba(245,244,240,0.92)]"
+                : isDarkSection
+                  ? "bg-[rgba(14,14,18,0.58)]"
+                  : "bg-[rgba(255,255,255,0.38)]",
             )}
           >
             {/* LEFT — wordmark (scrolls to top) */}
@@ -178,8 +193,11 @@ export function Navbar() {
                 go(`#${SECTION_IDS.work}`);
               }}
               className={cn(
-                "navbar__wordmark relative inline-flex h-[40px] shrink-0 items-center rounded-full px-3.5 font-sans text-[13px] font-bold tracking-[0.06em] uppercase transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] sm:px-4",
-                filledId === SECTION_IDS.work
+                "navbar__wordmark relative inline-flex h-[40px] shrink-0 items-center rounded-full px-3.5 font-sans text-[13px] font-bold tracking-[0.06em] uppercase transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 sm:px-4",
+                isDarkSection
+                  ? "focus-visible:ring-[#F6F6F4]/70"
+                  : "focus-visible:ring-[#111111]",
+                filledId === SECTION_IDS.work || isDarkSection
                   ? "text-[#F6F6F4]"
                   : "text-[#111111]",
               )}
@@ -190,7 +208,7 @@ export function Navbar() {
                   layoutId="navbar-pill-fill"
                   transition={fillTransition}
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-gradient-to-b from-[#2C2C32] to-[#0D0D10] shadow-[inset_0_2px_3px_rgba(255,255,255,0.32),inset_0_-3px_6px_rgba(0,0,0,0.7),0_4px_12px_rgba(17,17,17,0.32)]"
+                  className={pillFillClass}
                 />
               ) : null}
               <span className="relative z-10">THE&nbsp;DHRUVA</span>
@@ -214,7 +232,9 @@ export function Navbar() {
                       "relative inline-flex h-[38px] items-center rounded-full px-4 font-sans text-[11.5px] font-medium tracking-[0.08em] uppercase transition-colors duration-200",
                       isFilled
                         ? "text-[#F6F6F4]"
-                        : "text-[rgba(17,17,17,0.72)] hover:text-[#111111]",
+                        : isDarkSection
+                          ? "text-[rgba(246,246,244,0.72)] hover:text-[#F6F6F4]"
+                          : "text-[rgba(17,17,17,0.72)] hover:text-[#111111]",
                     )}
                   >
                     {isFilled ? (
@@ -222,7 +242,7 @@ export function Navbar() {
                         layoutId="navbar-pill-fill"
                         transition={fillTransition}
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 z-0 rounded-full bg-gradient-to-b from-[#2C2C32] to-[#0D0D10] shadow-[inset_0_2px_3px_rgba(255,255,255,0.32),inset_0_-3px_6px_rgba(0,0,0,0.7),0_4px_12px_rgba(17,17,17,0.32)]"
+                        className={pillFillClass}
                       />
                     ) : null}
                     <span className="relative z-10">{item.label}</span>
@@ -233,7 +253,7 @@ export function Navbar() {
 
             {/* RIGHT — Music toggle + Concentric CTA + mobile menu */}
             <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-              <MuteButton />
+              <MuteButton tone={isDarkSection ? "dark" : "light"} />
               <button
                 type="button"
                 onMouseEnter={() => setHoveredId(SECTION_IDS.contact)}
@@ -242,8 +262,11 @@ export function Navbar() {
                   go(`#${SECTION_IDS.contact}`);
                 }}
                 className={cn(
-                  "relative inline-flex h-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full px-3.5 font-sans text-[11px] font-semibold tracking-[0.08em] uppercase transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] max-[380px]:px-2.5 max-[380px]:text-[10.5px] sm:px-5 sm:text-[11.5px]",
-                  filledId === SECTION_IDS.contact
+                  "relative inline-flex h-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full px-3.5 font-sans text-[11px] font-semibold tracking-[0.08em] uppercase transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 max-[380px]:px-2.5 max-[380px]:text-[10.5px] sm:px-5 sm:text-[11.5px]",
+                  isDarkSection
+                    ? "focus-visible:ring-[#F6F6F4]/70"
+                    : "focus-visible:ring-[#111111]",
+                  filledId === SECTION_IDS.contact || isDarkSection
                     ? "text-[#F6F6F4]"
                     : "text-[#111111]",
                 )}
@@ -254,7 +277,7 @@ export function Navbar() {
                     layoutId="navbar-pill-fill"
                     transition={fillTransition}
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 z-0 rounded-full bg-gradient-to-b from-[#2C2C32] to-[#0D0D10] shadow-[inset_0_2px_3px_rgba(255,255,255,0.32),inset_0_-3px_6px_rgba(0,0,0,0.7),0_4px_12px_rgba(17,17,17,0.32)]"
+                    className={pillFillClass}
                   />
                 ) : null}
                 <span className="relative z-10">CONTACT US</span>
@@ -262,7 +285,12 @@ export function Navbar() {
               <button
                 ref={menuButtonRef}
                 type="button"
-                className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[rgba(255,255,255,0.65)] bg-[rgba(255,255,255,0.42)] text-[#111111] shadow-[inset_0_2px_4px_rgba(255,255,255,0.88),inset_0_-3px_6px_rgba(17,17,17,0.10),0_4px_12px_rgba(17,17,17,0.08)] transition-[background-color,box-shadow,transform] duration-200 hover:bg-[rgba(255,255,255,0.58)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] lg:hidden"
+                className={cn(
+                  "inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,border-color,box-shadow,color,transform] duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 lg:hidden",
+                  isDarkSection
+                    ? "border border-[rgba(246,246,244,0.24)] bg-[rgba(246,246,244,0.12)] text-[#F6F6F4] shadow-[inset_0_1px_2px_rgba(255,255,255,0.22),0_4px_12px_rgba(0,0,0,0.25)] hover:bg-[rgba(246,246,244,0.20)] focus-visible:ring-[#F6F6F4]/70"
+                    : "border border-[rgba(255,255,255,0.65)] bg-[rgba(255,255,255,0.42)] text-[#111111] shadow-[inset_0_2px_4px_rgba(255,255,255,0.88),inset_0_-3px_6px_rgba(17,17,17,0.10),0_4px_12px_rgba(17,17,17,0.08)] hover:bg-[rgba(255,255,255,0.58)] focus-visible:ring-[#111111]",
+                )}
                 aria-expanded={menuOpen}
                 aria-controls={menuId}
                 aria-label={menuOpen ? "Close menu" : "Open menu"}

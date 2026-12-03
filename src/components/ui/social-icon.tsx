@@ -1,6 +1,6 @@
-import type { ComponentType, SVGProps } from "react";
+import { type ComponentType, type SVGProps, useState } from "react";
 
-import { Mail } from "lucide-react";
+import { Check, Copy, Mail } from "lucide-react";
 
 import { useCanPointerReact } from "@/hooks/use-can-pointer-react";
 import { cn } from "@/lib/utils";
@@ -99,34 +99,73 @@ interface SocialIconProps {
 export function SocialIcon({ link, className }: SocialIconProps) {
   const Icon = ICONS[link.id] ?? Mail;
   const isExternal = link.href.startsWith("http");
+  const isEmail = link.id === "email" && link.href.startsWith("mailto:");
+  const emailAddress = isEmail ? link.href.replace(/^mailto:/i, "") : "";
+  const [copied, setCopied] = useState(false);
   const { play } = useAudio();
   const canHoverTick = useCanPointerReact();
 
+  const handleCopyEmail = () => {
+    if (
+      !emailAddress ||
+      typeof navigator === "undefined" ||
+      !navigator.clipboard
+    )
+      return;
+    play("ui-click");
+    void navigator.clipboard.writeText(emailAddress).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    });
+  };
+
   return (
-    <a
-      href={link.href}
-      target={isExternal ? "_blank" : undefined}
-      rel={isExternal ? "noopener noreferrer" : undefined}
-      aria-label={link.label}
-      onMouseEnter={() => {
-        if (canHoverTick) play("ui-hover");
-      }}
-      onClick={() => play("ui-click")}
-      className={cn(
-        "group inline-flex min-h-[40px] w-fit max-w-full min-w-0 items-center gap-2.5 text-[rgba(246,246,244,0.85)] transition-[transform,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] lg:min-h-9",
-        "hover:translate-x-1 hover:text-[#F6F6F4]",
-        "active:scale-[0.985] motion-reduce:transform-none motion-reduce:active:scale-100",
-        "focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/70",
-        className,
-      )}
-    >
-      <Icon
-        className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 ease-out group-hover:scale-105"
-        aria-hidden="true"
-      />
-      <span className="whitespace-nowrap font-sans text-[13.5px] font-medium tracking-[0.01em]">
-        {link.label}
-      </span>
-    </a>
+    <div className="inline-flex w-fit max-w-full min-w-0 items-center gap-2">
+      <a
+        href={link.href}
+        target={isExternal ? "_blank" : undefined}
+        rel={isExternal ? "noopener noreferrer" : undefined}
+        aria-label={link.label}
+        onMouseEnter={() => {
+          if (canHoverTick) play("ui-hover");
+        }}
+        onClick={() => play("ui-click")}
+        className={cn(
+          "group inline-flex min-h-[40px] w-fit max-w-full min-w-0 items-center gap-2.5 text-[rgba(246,246,244,0.85)] transition-[transform,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] lg:min-h-9",
+          "hover:translate-x-1 hover:text-[#F6F6F4]",
+          "active:scale-[0.985] motion-reduce:transform-none motion-reduce:active:scale-100",
+          "focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/70",
+          className,
+        )}
+      >
+        <Icon
+          className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 ease-out group-hover:scale-105"
+          aria-hidden="true"
+        />
+        <span className="whitespace-nowrap font-sans text-[13.5px] font-medium tracking-[0.01em]">
+          {link.label}
+        </span>
+      </a>
+      {isEmail ? (
+        <button
+          type="button"
+          onClick={handleCopyEmail}
+          aria-label={copied ? "Email copied" : "Copy email address"}
+          className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[rgba(246,246,244,0.18)] bg-[rgba(246,246,244,0.08)] px-2.5 font-sans text-[11px] font-medium text-[rgba(246,246,244,0.82)] transition-[background-color,border-color,color,transform] duration-200 hover:border-[rgba(246,246,244,0.34)] hover:bg-[rgba(246,246,244,0.14)] hover:text-[#F6F6F4] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/70"
+        >
+          {copied ? (
+            <>
+              <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+              <span>Copied</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3 w-3" aria-hidden="true" />
+              <span>Copy</span>
+            </>
+          )}
+        </button>
+      ) : null}
+    </div>
   );
 }

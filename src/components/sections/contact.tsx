@@ -25,14 +25,15 @@ const APPLE_EASE = [0.22, 1, 0.36, 1] as const;
 
 const ContactForm = dynamic(
   () => import("./contact-form").then((mod) => mod.ContactForm),
-  { ssr: false },
+  { ssr: false, loading: () => <ContactFormSkeleton /> },
 );
 
 function ContactFormLazy() {
   const { ref, isInView } = useIntersectionObserver<HTMLDivElement>({
     threshold: 0,
-    rootMargin: "200px 0px",
+    rootMargin: "400px 0px",
     triggerOnce: true,
+    useScrollContainerRoot: true,
   });
 
   return (
@@ -108,7 +109,7 @@ export function Contact() {
                 : undefined
             }
             className={cn(
-              "flex h-full min-w-0 flex-col justify-between rounded-[22px] border border-[rgba(246,246,244,0.22)] p-4 shadow-[inset_0_2px_4px_rgba(255,255,255,0.16),inset_0_-5px_12px_rgba(0,0,0,0.45),0_26px_64px_rgba(11,12,14,0.36),0_6px_16px_rgba(11,12,14,0.18)] sm:p-5 min-[900px]:rounded-[26px] min-[900px]:p-[clamp(24px,3vw,36px)]",
+              "flex h-full min-w-0 flex-col justify-between rounded-[22px] border border-[rgba(246,246,244,0.24)] p-4 shadow-[inset_0_2px_4px_rgba(255,255,255,0.20),inset_0_-5px_12px_rgba(0,0,0,0.50),0_26px_64px_rgba(11,12,14,0.36),0_6px_16px_rgba(11,12,14,0.18)] sm:p-5 min-[900px]:rounded-[26px] min-[900px]:p-[clamp(24px,3vw,36px)]",
               tier === "low"
                 ? "bg-[rgba(11,12,14,0.90)]"
                 : "bg-[rgba(11,12,14,0.68)]",
@@ -167,7 +168,7 @@ export function Contact() {
                 : undefined
             }
             className={cn(
-              "flex h-full min-w-0 w-full flex-col justify-between rounded-[22px] border border-[rgba(246,246,244,0.22)] p-4 shadow-[inset_0_2px_4px_rgba(255,255,255,0.16),inset_0_-5px_12px_rgba(0,0,0,0.45),0_26px_64px_rgba(11,12,14,0.38),0_6px_16px_rgba(11,12,14,0.18)] sm:p-5 min-[900px]:rounded-[26px] min-[900px]:p-[clamp(22px,2.8vw,32px)]",
+              "flex h-full min-w-0 w-full flex-col justify-between rounded-[22px] border border-[rgba(246,246,244,0.24)] p-4 shadow-[inset_0_2px_4px_rgba(255,255,255,0.20),inset_0_-5px_12px_rgba(0,0,0,0.50),0_26px_64px_rgba(11,12,14,0.38),0_6px_16px_rgba(11,12,14,0.18)] sm:p-5 min-[900px]:rounded-[26px] min-[900px]:p-[clamp(22px,2.8vw,32px)]",
               tier === "low"
                 ? "bg-[rgba(11,12,14,0.92)]"
                 : "bg-[rgba(11,12,14,0.70)]",
