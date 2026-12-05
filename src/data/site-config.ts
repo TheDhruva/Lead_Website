@@ -1,5 +1,7 @@
 import type { SiteConfig, SocialLink } from "@/types";
 
+const PRODUCTION_SITE_URL = "https://thedhruva.vercel.app";
+
 const configuredUrl =
   typeof process !== "undefined"
     ? process.env.NEXT_PUBLIC_SITE_URL?.trim()
@@ -21,6 +23,14 @@ function resolveSiteUrl(): string {
     }
 
     return url.toString().replace(/\/$/, "");
+  }
+
+  if (
+    typeof process !== "undefined" &&
+    (process.env.VERCEL_ENV === "production" ||
+      process.env.NODE_ENV === "production")
+  ) {
+    return PRODUCTION_SITE_URL;
   }
 
   return vercelUrl ? `https://${vercelUrl}` : "http://localhost:3000";

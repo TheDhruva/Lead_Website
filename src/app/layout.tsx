@@ -6,7 +6,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { JsonLd } from "@/components/seo/json-ld";
-import { siteConfig, videoItems } from "@/data";
+import { projectRows, services, siteConfig, videoItems } from "@/data";
 import { anton, bowlbyOneSc, instrumentSerif, manrope } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import {
@@ -103,9 +103,43 @@ interface RootLayoutProps {
   children: ReactNode;
 }
 
+const sameAsLinks = [
+  siteConfig.links.instagram,
+  siteConfig.links.youtube,
+  siteConfig.links.linkedin,
+  siteConfig.links.github,
+  siteConfig.links.twitter,
+].filter(
+  (href): href is string =>
+    typeof href === "string" && href.startsWith("http"),
+);
+
+const portfolioProjects = projectRows.flatMap((row) => [
+  row.website,
+  ...row.brands,
+]);
+
 const structuredData: Record<string, unknown> = {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "Person",
+      "@id": `${siteConfig.url}/#person`,
+      name: "Dhruva",
+      alternateName: siteConfig.name,
+      url: siteConfig.url,
+      description: siteConfig.description,
+      image: `${siteConfig.url}/images/about-portrait.webp`,
+      jobTitle: "Video Editor, Web Developer & Graphic Designer",
+      knowsAbout: [
+        "Video Editing",
+        "Website Development",
+        "Graphic Design",
+        "Brand Identity",
+        "Motion Design",
+      ],
+      sameAs: sameAsLinks,
+    },
     {
       "@type": "Organization",
       "@id": `${siteConfig.url}/#organization`,
@@ -113,16 +147,8 @@ const structuredData: Record<string, unknown> = {
       url: siteConfig.url,
       description: siteConfig.description,
       logo: `${siteConfig.url}/favicon.png`,
-      sameAs: [
-        siteConfig.links.instagram,
-        siteConfig.links.youtube,
-        siteConfig.links.linkedin,
-        siteConfig.links.github,
-        siteConfig.links.twitter,
-      ].filter(
-        (href): href is string =>
-          typeof href === "string" && href.startsWith("http"),
-      ),
+      founder: { "@id": `${siteConfig.url}/#person` },
+      sameAs: sameAsLinks,
     },
     {
       "@type": "WebSite",
@@ -132,6 +158,39 @@ const structuredData: Record<string, unknown> = {
       description: siteConfig.description,
       publisher: { "@id": `${siteConfig.url}/#organization` },
       inLanguage: "en",
+    },
+    ...services.map((service) => ({
+      "@type": "Service",
+      "@id": `${siteConfig.url}/#service-${service.id}`,
+      name: service.title,
+      description: service.description,
+      serviceType: service.title,
+      provider: { "@id": `${siteConfig.url}/#person` },
+      url: `${siteConfig.url}/#services`,
+    })),
+    {
+      "@type": "ItemList",
+      "@id": `${siteConfig.url}/#projects`,
+      name: "Selected Portfolio Projects",
+      itemListElement: portfolioProjects.map((project, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        item: {
+          "@type": "CreativeWork",
+          "@id": `${siteConfig.url}/#project-${project.id}`,
+          name: project.title,
+          description: project.description,
+          genre: project.category,
+          keywords: project.tags.join(", "),
+          image: project.image.startsWith("http")
+            ? project.image
+            : `${siteConfig.url}${project.image}`,
+          url: project.href?.startsWith("http")
+            ? project.href
+            : `${siteConfig.url}/#projects`,
+          creator: { "@id": `${siteConfig.url}/#person` },
+        },
+      })),
     },
   ],
 };

@@ -15,7 +15,7 @@ import { TheatreIntro } from "@/components/sections/theatre-intro";
 import { LazySection } from "@/components/ui/lazy-section";
 import { SectionSkeleton } from "@/components/ui/section-skeleton";
 import { SECTION_IDS } from "@/constants";
-import { projectRows, videoItems } from "@/data";
+import { projectRows, resumeLink, socialLinks, videoItems } from "@/data";
 import { useContainerKeyboardScroll } from "@/hooks/use-container-keyboard-scroll";
 import { useGestureNavigation } from "@/hooks/use-gesture-navigation";
 import { useHashScroll } from "@/hooks/use-hash-scroll";
@@ -223,18 +223,50 @@ export function HomePage() {
             >
               <WebsitesShowcase />
             </LazySection>
-            <About />
+            <LazySection
+              id={SECTION_IDS.about}
+              className="section-placeholder"
+              minHeight="100dvh"
+              srContent={
+                <>
+                  <h2 className="sr-only">
+                    About Dhruva — Just a guy, figuring things out.
+                  </h2>
+                  <p className="sr-only">
+                    We&apos;re just a curious bunch of ideas, experiments, and
+                    late nights trying to make something meaningful. We learn by
+                    building, make mistakes along the way, and keep getting
+                    better at what we do. This little corner of the internet is
+                    where we put some of that work.
+                  </p>
+                </>
+              }
+            >
+              <About />
+            </LazySection>
             <LazySection
               id={SECTION_IDS.contact}
               className="section-tone-contact section-placeholder"
               minHeight="100svh"
               srContent={
                 <>
-                  <h2 className="sr-only">Contact</h2>
+                  <h2 className="sr-only">
+                    Contact — Your brand deserves more than another template.
+                  </h2>
                   <p className="sr-only">
                     Tell us about your project — video editing, website
                     development, or brand design.
                   </p>
+                  <ul className="sr-only">
+                    <li>
+                      <a href={resumeLink.href}>View {resumeLink.label}</a>
+                    </li>
+                    {socialLinks.map((link) => (
+                      <li key={link.id}>
+                        <a href={link.href}>{link.label}</a>
+                      </li>
+                    ))}
+                  </ul>
                 </>
               }
             >
