@@ -95,7 +95,7 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-touch-icon.png" }],
   },
   verification: {
-    google: "CXZGdOrVIfgqpiOdr3xP8i8kzx4lHhKVlk5iMXg11Uk",
+    google: "wn066Bmnwr4lhe1YSlcdKq2bCglkJxCHpmdrFyxB7LE",
   },
 };
 
