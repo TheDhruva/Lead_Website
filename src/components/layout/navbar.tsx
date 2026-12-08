@@ -140,7 +140,6 @@ export function Navbar() {
 
   const filledId = hoveredId ?? activeNavId ?? SECTION_IDS.contact;
   const isDarkSection =
-    displayId === SECTION_IDS.video ||
     displayId === SECTION_IDS.projects ||
     displayId === SECTION_IDS.about ||
     displayId === SECTION_IDS.contact;

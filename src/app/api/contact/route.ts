@@ -91,7 +91,8 @@ export async function POST(request: Request) {
     timeStyle: "short",
   }).format(new Date());
 
-  const subject = `New Portfolio Inquiry — ${service} — ${name}`;
+  const safeName = name.replace(/[\r\n]+/g, " ").trim();
+  const subject = `New Portfolio Inquiry — ${service} — ${safeName}`;
   const text = [
     "Name:",
     name,

@@ -110,8 +110,7 @@ const sameAsLinks = [
   siteConfig.links.github,
   siteConfig.links.twitter,
 ].filter(
-  (href): href is string =>
-    typeof href === "string" && href.startsWith("http"),
+  (href): href is string => typeof href === "string" && href.startsWith("http"),
 );
 
 const portfolioProjects = projectRows.flatMap((row) => [

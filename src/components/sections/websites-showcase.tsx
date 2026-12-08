@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { m } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
+import { createPortal } from "react-dom";
 
 import { AnimatedText } from "@/components/motion/animated-text";
 import { Parallax3D } from "@/components/motion/parallax-3d";
@@ -17,6 +18,7 @@ import { useSectionEnterSound } from "@/hooks/use-section-enter-sound";
 import { getOptimizedMediaUrl } from "@/lib/cloudinary";
 import { fetchPortfolioItems, mapRowToProject } from "@/lib/portfolio-items";
 import { getScrollContainer } from "@/lib/scroll/scroll-container";
+import { lockScrollPanel, unlockScrollPanel } from "@/lib/scroll/scroll-lock";
 import { cn } from "@/lib/utils";
 import { useAudio } from "@/providers/audio-provider";
 import type { Project } from "@/types";
@@ -25,25 +27,26 @@ interface GalleryItem extends Project {
   number: string;
 }
 
+function hasWebsiteLink(href?: string): boolean {
+  return Boolean(href && /^https?:\/\//i.test(href));
+}
+
+function sortLinkedFirst<T extends { href?: string }>(items: T[]): T[] {
+  return [...items].sort(
+    (a, b) => Number(hasWebsiteLink(b.href)) - Number(hasWebsiteLink(a.href)),
+  );
+}
+
 const defaultGallery: GalleryItem[] = (() => {
-  const flat: Project[] = [
+  const ordered: Project[] = sortLinkedFirst([
     projectRows[0]!.website,
+    projectRows[1]!.website,
+    projectRows[2]!.website,
+    projectRows[1]!.brands[1]!,
+    projectRows[0]!.brands[0]!,
     projectRows[0]!.brands[1]!,
     projectRows[1]!.brands[0]!,
-    projectRows[1]!.brands[1]!,
-    projectRows[1]!.website,
-    projectRows[0]!.brands[0]!,
-    projectRows[2]!.website,
-  ];
-  const ordered = [
-    flat[0],
-    flat[2],
-    flat[3],
-    flat[4],
-    flat[1],
-    flat[5],
-    flat[6],
-  ] as Project[];
+  ]);
   return ordered.map((p, i) => ({
     ...p,
     number: String(i + 1).padStart(2, "0"),
@@ -71,24 +74,26 @@ function BentoAccordionCard({
   index,
   isHovered,
   isDesktopLayout,
-  prefersReducedMotion,
   isLowTier,
   restWeight,
   onDimensions,
   onActivate,
+  onOpenLightbox,
 }: {
   project: GalleryItem;
   index: number;
   isHovered: boolean;
   isDesktopLayout: boolean;
-  prefersReducedMotion: boolean;
   isLowTier: boolean;
   restWeight: number;
   onDimensions: (id: string, size: NaturalSize) => void;
   onActivate: (id: string | null) => void;
+  onOpenLightbox: (project: GalleryItem) => void;
 }) {
   const [naturalSize, setNaturalSize] = useState<NaturalSize | null>(null);
-  const isExternal = Boolean(project.href?.startsWith("http"));
+  const hasWebsiteLink = Boolean(
+    project.href && /^https?:\/\//i.test(project.href),
+  );
 
   const handleImageLoad = useCallback(
     (event: React.SyntheticEvent<HTMLImageElement>) => {
@@ -126,15 +131,25 @@ function BentoAccordionCard({
           "z-[2] border-[rgba(246,246,244,0.44)] shadow-[inset_0_2px_5px_rgba(255,255,255,0.30),inset_0_-6px_14px_rgba(0,0,0,0.62),0_28px_68px_rgba(24,6,12,0.44)]",
       )}
     >
-      {/* Unified hover/focus/tap control */}
-      <button
-        type="button"
-        aria-label={`${project.title}. Expand project details.`}
-        aria-expanded={isHovered}
-        onFocus={() => onActivate(project.id)}
-        onClick={() => onActivate(isHovered ? null : project.id)}
-        className="absolute inset-0 z-20 h-full w-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/80 focus-visible:ring-inset"
-      />
+      {/* Entire card is clickable: external link opens website, otherwise opens enlarged image */}
+      {hasWebsiteLink ? (
+        <a
+          href={project.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`View ${project.title} website`}
+          onFocus={() => onActivate(project.id)}
+          className="absolute inset-0 z-20 h-full w-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/80 focus-visible:ring-inset"
+        />
+      ) : (
+        <button
+          type="button"
+          aria-label={`Enlarge ${project.title} image`}
+          onFocus={() => onActivate(project.id)}
+          onClick={() => onOpenLightbox(project)}
+          className="absolute inset-0 z-20 h-full w-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/80 focus-visible:ring-inset"
+        />
+      )}
 
       {/* Native-resolution-locked image stage nested inside Clay-Glass bezel */}
       <div className="absolute inset-[7px] flex items-center justify-center overflow-hidden rounded-[19px] bg-[#0B0C0E]">
@@ -154,7 +169,7 @@ function BentoAccordionCard({
           className={cn(
             "h-full w-full object-cover transition-[opacity,transform] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             project.variant === "website" ? "object-top" : "object-center",
-            isHovered ? "scale-100 opacity-100" : "scale-[1.03] opacity-85",
+            isHovered ? "scale-100 opacity-100" : "scale-[1.03] opacity-90",
           )}
         />
 
@@ -164,82 +179,21 @@ function BentoAccordionCard({
           className="pointer-events-none absolute inset-0 shadow-[inset_0_2px_4px_rgba(255,255,255,0.26),inset_0_-6px_14px_rgba(0,0,0,0.45)]"
           style={{
             background:
-              "linear-gradient(to top, rgba(11, 12, 14, 0.9) 0%, rgba(11, 12, 14, 0.34) 55%, rgba(255, 255, 255, 0.08) 100%)",
+              "linear-gradient(to top, rgba(11, 12, 14, 0.92) 0%, rgba(11, 12, 14, 0.36) 52%, rgba(255, 255, 255, 0.06) 100%)",
           }}
         />
       </div>
 
-      {/* Top badge */}
-      <div className="pointer-events-none relative z-10 flex items-center justify-between p-3.5 sm:p-4">
-        <span
-          className={cn(
-            "rounded-full border border-white/20 px-2.5 py-0.5 font-mono text-[9.5px] font-semibold tracking-[0.12em] text-[#F6F6F4] uppercase",
-            isLowTier ? "bg-black/65" : "bg-black/35 backdrop-blur-md",
-          )}
-        >
-          {project.category}
-        </span>
-        <span className="font-mono text-[10.5px] font-semibold tracking-[0.12em] text-[#F6F6F4]/75 tabular-nums">
-          {project.number}
-        </span>
-      </div>
-
-      {/* Bottom editorial overlay */}
-      <div className="pointer-events-none relative z-10 mt-auto flex flex-col justify-end p-4 sm:p-5">
-        <h3 className="truncate font-condensed text-[clamp(1.05rem,1.6vw,1.5rem)] leading-[1.05] font-normal tracking-[-0.01em] text-[#F6F6F4] uppercase">
+      {/* Bottom editorial overlay — Headline + View button always clear */}
+      <div className="pointer-events-none relative z-10 mt-auto flex items-end justify-between gap-3 p-4 sm:p-5">
+        <h3 className="min-w-0 truncate font-condensed text-[clamp(1.1rem,1.6vw,1.5rem)] leading-[1.05] font-normal tracking-[-0.01em] text-[#F6F6F4] uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
           {project.title}
         </h3>
 
-        {/* Extra details smoothly reveal when hovered/expanded (GPU grid + opacity/transform) */}
-        <div
-          className={cn(
-            "grid transition-[grid-template-rows,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            prefersReducedMotion ? "duration-0" : "duration-[420ms]",
-            isHovered
-              ? "mt-2 grid-rows-[1fr] opacity-100 delay-[90ms]"
-              : "mt-0 grid-rows-[0fr] opacity-0 delay-0",
-          )}
-        >
-          <div className="min-h-0 overflow-hidden">
-            <p className="line-clamp-2 max-w-[40ch] font-mono text-[11.5px] leading-[1.45] text-[#F6F6F4]/80">
-              {project.description}
-            </p>
-
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {project.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className={cn(
-                      "rounded-full border border-white/20 px-2 py-0.5 font-mono text-[9.5px] font-medium text-[#F6F6F4]/90",
-                      isLowTier
-                        ? "bg-white/15"
-                        : "bg-white/10 backdrop-blur-sm",
-                    )}
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-
-              {project.href ? (
-                <a
-                  href={project.href}
-                  target={isExternal ? "_blank" : undefined}
-                  rel={isExternal ? "noopener noreferrer" : undefined}
-                  onClick={(e) => e.stopPropagation()}
-                  className={cn(
-                    "relative z-30 inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full bg-[#F6F6F4] px-3.5 py-1.5 font-mono text-[10px] font-semibold tracking-[0.08em] text-[#111111] uppercase transition-opacity duration-200 hover:opacity-85 lg:min-h-0 lg:px-3 lg:py-1",
-                    isHovered ? "pointer-events-auto" : "pointer-events-none",
-                  )}
-                >
-                  <span>VIEW</span>
-                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                </a>
-              ) : null}
-            </div>
-          </div>
-        </div>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F6F6F4] px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.08em] text-[#111111] uppercase shadow-[0_4px_14px_rgba(0,0,0,0.35)] transition-transform duration-200 group-hover:scale-105">
+          <span>VIEW</span>
+          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+        </span>
       </div>
     </article>
   );
@@ -251,6 +205,10 @@ export function WebsitesShowcase() {
     useState<GalleryItem[]>(defaultGallery);
   const [revealed, setRevealed] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [lightboxProject, setLightboxProject] = useState<GalleryItem | null>(
+    null,
+  );
+  const lightboxCloseRef = useRef<HTMLButtonElement>(null);
   const [dimensions, setDimensions] = useState<Record<string, NaturalSize>>({});
   const isDesktopLayout = useMediaQuery(MEDIA_DESKTOP);
   const prefersReducedMotion = useReducedMotion();
@@ -308,14 +266,43 @@ export function WebsitesShowcase() {
     });
   }, []);
 
+  const handleOpenLightbox = useCallback((project: GalleryItem) => {
+    playRef.current("ui-click");
+    setLightboxProject(project);
+  }, []);
+
+  useEffect(() => {
+    if (!lightboxProject) return;
+    lockScrollPanel();
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const raf = requestAnimationFrame(() => {
+      lightboxCloseRef.current?.focus();
+    });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setLightboxProject(null);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("keydown", onKeyDown);
+      unlockScrollPanel();
+      prevFocus?.focus?.();
+    };
+  }, [lightboxProject]);
+
   useEffect(() => {
     let active = true;
     void fetchPortfolioItems("websites").then((rows) => {
       if (!active || rows.length === 0) return;
-      const mapped = rows.map((row, idx) => ({
-        ...mapRowToProject(row),
-        number: String(idx + 1).padStart(2, "0"),
-      }));
+      const mapped = sortLinkedFirst(rows.map(mapRowToProject)).map(
+        (project, idx) => ({
+          ...project,
+          number: String(idx + 1).padStart(2, "0"),
+        }),
+      );
       setGalleryItems(mapped);
     });
     return () => {
@@ -415,11 +402,11 @@ export function WebsitesShowcase() {
                       index={colIdx * 2 + itemOffset}
                       isHovered={isHovered}
                       isDesktopLayout={isDesktopLayout}
-                      prefersReducedMotion={prefersReducedMotion}
                       isLowTier={isLowTier}
                       restWeight={siblingHovered ? 0.62 : restWeight}
                       onDimensions={handleDimensions}
                       onActivate={handleActivate}
+                      onOpenLightbox={handleOpenLightbox}
                     />
                   );
                 })}
@@ -428,6 +415,62 @@ export function WebsitesShowcase() {
           })}
         </m.div>
       </Parallax3D>
+
+      {lightboxProject && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={lightboxProject.title}
+              className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-8"
+            >
+              <button
+                type="button"
+                aria-label="Close enlarged image"
+                onClick={() => setLightboxProject(null)}
+                style={
+                  !isLowTier
+                    ? {
+                        WebkitBackdropFilter: "blur(12px)",
+                        backdropFilter: "blur(12px)",
+                      }
+                    : undefined
+                }
+                className={cn(
+                  "absolute inset-0 cursor-default",
+                  isLowTier ? "bg-black/90" : "bg-black/80",
+                )}
+              />
+              <div className="relative z-10 flex max-h-[90dvh] max-w-[92vw] flex-col items-center gap-3">
+                <button
+                  ref={lightboxCloseRef}
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => setLightboxProject(null)}
+                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center self-end rounded-full border border-white/25 bg-black/60 text-[#F6F6F4] transition-colors hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/80"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+                <div className="overflow-hidden rounded-[22px] border border-[rgba(246,246,244,0.24)] bg-[#0B0C0E] p-1.5 shadow-[0_28px_80px_rgba(0,0,0,0.65)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={getOptimizedMediaUrl(
+                      lightboxProject.image,
+                      "image",
+                      1800,
+                    )}
+                    alt={lightboxProject.imageAlt}
+                    className="max-h-[75dvh] w-auto max-w-[88vw] rounded-[16px] object-contain"
+                  />
+                </div>
+                <p className="font-condensed text-lg tracking-wide text-[#F6F6F4] uppercase sm:text-xl">
+                  {lightboxProject.title}
+                </p>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </section>
   );
 }
