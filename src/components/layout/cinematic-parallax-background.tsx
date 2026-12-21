@@ -172,7 +172,10 @@ export function CinematicParallaxBackground() {
     };
 
     const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      requestIdleCallback?: (
+        cb: () => void,
+        opts?: { timeout: number },
+      ) => number;
       cancelIdleCallback?: (id: number) => void;
     };
 
@@ -291,9 +294,7 @@ export function CinematicParallaxBackground() {
           alpineWrap.style.clipPath = "none";
         } else {
           alpineWrap.style.visibility = "visible";
-          alpineWrap.style.opacity = isCoarsePointer
-            ? String(incomingT)
-            : "1";
+          alpineWrap.style.opacity = isCoarsePointer ? String(incomingT) : "1";
           alpineWrap.style.clipPath =
             prefersReducedMotion || isCoarsePointer
               ? "none"
@@ -306,7 +307,8 @@ export function CinematicParallaxBackground() {
         const s =
           lerp(SKY_SCALE_START, 1.02, pProjToAbout) - pAboutToContact * 0.02;
         const x = ptrX * 0.35;
-        const y = lerp(0, -1.5, pProjToAbout) - pAboutToContact * 1.5 + ptrY * 0.25;
+        const y =
+          lerp(0, -1.5, pProjToAbout) - pAboutToContact * 1.5 + ptrY * 0.25;
         setLayerStyle(
           alpineSkyRef.current,
           wipeT > 0.002 ? 1 : 0,
@@ -319,8 +321,7 @@ export function CinematicParallaxBackground() {
         const s = lerp(1.08, 1.03, pProjToAbout) - pAboutToContact * 0.03;
         const driftX = lerp(MOUNTAINS_DRIFT_X_PX, 0, incomingT);
         const x = ptrX * 0.9;
-        const y =
-          lerp(0, 6, pProjToAbout) + pAboutToContact * 8 + ptrY * 0.6;
+        const y = lerp(0, 6, pProjToAbout) + pAboutToContact * 8 + ptrY * 0.6;
         setLayerStyle(
           alpineMountainsRef.current,
           wipeT > 0.002 ? 1 : 0,
@@ -461,7 +462,13 @@ export function CinematicParallaxBackground() {
       unsubscribePointer();
       resizeObserver.disconnect();
     };
-  }, [prefersReducedMotion, isLowTier, snapScroll, isCoarsePointer, isUltraLow]);
+  }, [
+    prefersReducedMotion,
+    isLowTier,
+    snapScroll,
+    isCoarsePointer,
+    isUltraLow,
+  ]);
 
   if (isUltraLow) {
     return (
@@ -748,7 +755,13 @@ export function ForegroundRightTree() {
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("orientationchange", handleResize);
     };
-  }, [prefersReducedMotion, isLowTier, snapScroll, isCoarsePointer, isUltraLow]);
+  }, [
+    prefersReducedMotion,
+    isLowTier,
+    snapScroll,
+    isCoarsePointer,
+    isUltraLow,
+  ]);
 
   if (isUltraLow) return null;
 
@@ -957,7 +970,13 @@ export function ForegroundRightCloud() {
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("orientationchange", handleResize);
     };
-  }, [prefersReducedMotion, isLowTier, snapScroll, isCoarsePointer, isUltraLow]);
+  }, [
+    prefersReducedMotion,
+    isLowTier,
+    snapScroll,
+    isCoarsePointer,
+    isUltraLow,
+  ]);
 
   if (isUltraLow) return null;
 

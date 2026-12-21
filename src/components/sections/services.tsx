@@ -367,7 +367,11 @@ export function Services() {
           observer.disconnect();
         }
       },
-      { root: getScrollContainer(), rootMargin: "0px 0px 240px 0px", threshold: 0.02 },
+      {
+        root: getScrollContainer(),
+        rootMargin: "0px 0px 240px 0px",
+        threshold: 0.02,
+      },
     );
     observer.observe(el);
     return () => observer.disconnect();

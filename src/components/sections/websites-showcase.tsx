@@ -364,9 +364,7 @@ export function WebsitesShowcase({
       >
         <m.header
           initial={prefersReducedMotion ? false : { opacity: 0, x: 48 }}
-          animate={
-            revealed ? { opacity: 1, x: 0 } : { opacity: 0, x: 48 }
-          }
+          animate={revealed ? { opacity: 1, x: 0 } : { opacity: 0, x: 48 }}
           transition={{
             duration: prefersReducedMotion ? 0.2 : 0.45,
             ease: APPLE_EASE,
@@ -384,9 +382,7 @@ export function WebsitesShowcase({
         {/* Rectangular Imaginary Canvas — single-viewport bento grid where cards expand/shrink on hover */}
         <m.div
           initial={prefersReducedMotion ? false : { opacity: 0, x: 56 }}
-          animate={
-            revealed ? { opacity: 1, x: 0 } : { opacity: 0, x: 56 }
-          }
+          animate={revealed ? { opacity: 1, x: 0 } : { opacity: 0, x: 56 }}
           transition={{
             duration: prefersReducedMotion ? 0.2 : 0.48,
             delay: prefersReducedMotion ? 0 : WEBSITES_CARD_STAGGER_S,

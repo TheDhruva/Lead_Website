@@ -32,10 +32,7 @@ interface AboutProps {
 /**
  * About section — unified clay-glass card with portrait and editorial copy.
  */
-export function About({
-  initialRows,
-  serverLoaded = false,
-}: AboutProps = {}) {
+export function About({ initialRows, serverLoaded = false }: AboutProps = {}) {
   const sectionRef = useRef<HTMLElement>(null);
   const [revealed, setRevealed] = useState(false);
   const [portrait, setPortrait] = useState<{ src: string | null; alt: string }>(
@@ -78,7 +75,11 @@ export function About({
           observer.disconnect();
         }
       },
-      { root: getScrollContainer(), rootMargin: "0px 0px 240px 0px", threshold: 0.02 },
+      {
+        root: getScrollContainer(),
+        rootMargin: "0px 0px 240px 0px",
+        threshold: 0.02,
+      },
     );
     observer.observe(el);
     return () => observer.disconnect();
