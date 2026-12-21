@@ -83,7 +83,7 @@ export function ChipGroup({
     >
       <legend
         id={labelId}
-        className="mb-1.5 block font-sans text-[11px] font-medium tracking-[0.04em] text-[#F6F6F4] min-[900px]:mb-2 min-[900px]:text-[11.5px]"
+        className="mb-1.5 block font-sans text-[11px] font-semibold tracking-[0.04em] text-[#111111] min-[900px]:mb-2 min-[900px]:text-[11.5px]"
       >
         {label}
       </legend>
@@ -111,14 +111,14 @@ export function ChipGroup({
               onClick={() => selectOption(option)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
-                "cursor-pointer rounded-full border font-sans text-[10.5px] leading-none transition-[border-color,background-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] min-[900px]:text-[11px]",
-                "inline-flex min-h-[32px] items-center px-2.5 py-1 min-[900px]:min-h-0 min-[900px]:px-[11px] min-[900px]:py-[6px]",
+                "cursor-pointer rounded-full border font-sans text-[11px] leading-none transition-[border-color,background-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                "inline-flex min-h-[44px] items-center px-3.5 py-2 lg:min-h-[34px] lg:px-[12px] lg:py-[6px]",
                 "active:scale-[0.98] motion-reduce:active:scale-100",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/70",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]/60",
                 compact ? "" : "py-[7px]",
                 selected
-                  ? "border-[rgba(255,255,255,0.85)] bg-gradient-to-b from-[#FFFFFF] to-[#E6E6E2] font-semibold text-[#111111] shadow-[inset_0_2px_3px_rgba(255,255,255,0.95),inset_0_-2px_5px_rgba(17,17,17,0.14),0_4px_12px_rgba(0,0,0,0.28)]"
-                  : "border-[rgba(255,255,255,0.22)] bg-[rgba(246,246,244,0.09)] backdrop-blur-sm font-medium text-[rgba(246,246,244,0.85)] shadow-[inset_0_1px_2px_rgba(255,255,255,0.18),inset_0_-2px_4px_rgba(0,0,0,0.35),0_2px_8px_rgba(0,0,0,0.18)] hover:border-[rgba(255,255,255,0.38)] hover:bg-[rgba(246,246,244,0.15)] hover:text-[#F6F6F4]",
+                  ? "border-[#12151A] bg-[#12151A] font-semibold text-[#F8FAFC] shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_4px_12px_rgba(15,23,42,0.2)]"
+                  : "border-[rgba(255,255,255,0.55)] bg-[rgba(244,249,255,0.58)] backdrop-blur-sm font-medium text-[#18202B] shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_2px_8px_rgba(15,23,42,0.08)] hover:border-[#2E6F40]/45 hover:bg-white/80 hover:text-[#12151A]",
               )}
             >
               {option}

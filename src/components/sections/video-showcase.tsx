@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { m } from "framer-motion";
+import { m, useMotionValue, useTransform } from "framer-motion";
 import {
   Maximize,
   Minimize,
@@ -27,9 +27,16 @@ import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useSectionEnterSound } from "@/hooks/use-section-enter-sound";
 import { getOptimizedMediaUrl } from "@/lib/cloudinary";
 import { getVideoSources } from "@/lib/media/video-source";
-import { fetchPortfolioItems, mapRowToVideoItem } from "@/lib/portfolio-items";
+import {
+  type PortfolioItemRow,
+  fetchPortfolioItems,
+  mapRowToVideoItem,
+} from "@/lib/portfolio-items";
 import { isScrollActive } from "@/lib/scroll/scroll-bus";
-import { getScrollContainer } from "@/lib/scroll/scroll-container";
+import {
+  getOffsetInScrollContainer,
+  getScrollContainer,
+} from "@/lib/scroll/scroll-container";
 import { subscribeScrollMotion } from "@/lib/scroll/scroll-motion-engine";
 import { cn } from "@/lib/utils";
 import { useAudio } from "@/providers/audio-provider";
@@ -167,17 +174,15 @@ function FilmstripDock({
           : undefined
       }
       className={cn(
-        "mx-auto mt-[10px] w-full max-w-[min(92vw,760px)] rounded-[20px] border border-[rgba(255,255,255,0.65)] p-[8px] shadow-[inset_0_2px_4px_rgba(255,255,255,0.85),inset_0_-3px_8px_rgba(17,17,17,0.08),0_12px_28px_rgba(17,17,17,0.09),0_2px_6px_rgba(17,17,17,0.05)]",
-        tier === "low"
-          ? "bg-[rgba(255,255,255,0.88)]"
-          : "bg-[rgba(255,255,255,0.42)]",
+        "mx-auto mt-[12px] w-full max-w-[min(92vw,760px)] rounded-[22px] p-[8px]",
+        tier === "low" ? "clay-glass--lite" : "clay-glass",
       )}
     >
       <div
         ref={trackRef}
         role="listbox"
         aria-label="Video showcase selector"
-        className="relative flex max-h-[260px] flex-col gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-h-[300px] md:max-h-none md:flex-row md:items-center md:gap-2 md:overflow-x-auto md:overflow-y-hidden md:pr-0 md:pb-0.5"
+        className="relative flex max-h-[260px] flex-col gap-1.5 overflow-y-auto overflow-x-hidden rounded-[14px] pr-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-h-[300px] md:max-h-none md:flex-row md:items-center md:gap-2 md:overflow-x-auto md:overflow-y-hidden md:pr-0 md:pb-0.5"
       >
         {items.map((item) => {
           const globalIndex = allItems.findIndex((v) => v.id === item.id);
@@ -198,8 +203,8 @@ function FilmstripDock({
               className={cn(
                 "group relative flex w-full shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border p-1.5 pr-3 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] md:w-auto",
                 isActive
-                  ? "border-[#111111] bg-[#111111] text-[#F6F6F4] ring-1 ring-[#F6F6F4]/25"
-                  : "border-white/40 bg-white/45 text-[#111111] opacity-85 hover:bg-white/70 hover:opacity-100",
+                  ? "border-[#12151A] bg-[#12151A] text-[#F8FAFC] shadow-[0_4px_12px_rgba(15,23,42,0.22)]"
+                  : "border-white/80 bg-white/85 text-[#12151A] shadow-[0_2px_8px_rgba(15,23,42,0.08)] hover:bg-white",
               )}
             >
               <span className="relative h-[38px] w-[64px] shrink-0 overflow-hidden rounded-lg bg-[#111111]">
@@ -241,7 +246,15 @@ function FilmstripDock({
   );
 }
 
-export function VideoShowcase() {
+interface VideoShowcaseProps {
+  initialRows?: PortfolioItemRow[];
+  serverLoaded?: boolean;
+}
+
+export function VideoShowcase({
+  initialRows,
+  serverLoaded = false,
+}: VideoShowcaseProps = {}) {
   const sectionRef = useRef<HTMLElement>(null);
   useCinematicSection(sectionRef, "videos");
   // One soft cinematic breath on meaningful section entry.
@@ -267,7 +280,11 @@ export function VideoShowcase() {
   const tier = usePerformanceTier();
   const { play, setVideoAudioActive } = useAudio();
 
-  const [items, setItems] = useState<VideoItem[]>(defaultVideoItems);
+  const [items, setItems] = useState<VideoItem[]>(() =>
+    initialRows && initialRows.length > 0
+      ? initialRows.map(mapRowToVideoItem)
+      : defaultVideoItems,
+  );
   const [currentIndex, setCurrentIndex] = useState(0);
   const [activeCategory, setActiveCategory] = useState<VideoCategory>("All");
   const filteredItems = useMemo(
@@ -276,6 +293,7 @@ export function VideoShowcase() {
   );
 
   useEffect(() => {
+    if (serverLoaded) return;
     let active = true;
     void fetchPortfolioItems("videos").then((rows) => {
       if (!active || rows.length === 0) return;
@@ -286,7 +304,7 @@ export function VideoShowcase() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [serverLoaded]);
   const [isSectionVisible, setIsSectionVisible] = useState(false);
   /**
    * Settle-debounced visibility — drives ONLY the play/pause media-pipeline
@@ -312,6 +330,35 @@ export function VideoShowcase() {
   const currentIndexRef = useRef(0);
   const isPlayingRef = useRef(false);
   const reducedMotionRef = useRef(false);
+
+  // Outgoing VIDEOS exit (0ms-420ms ahead of tree wipe): push left -55px & fade 1 -> 0
+  const exitProgress = useMotionValue(0);
+  const exitX = useTransform(exitProgress, [0, 1], [0, -55]);
+  const exitOpacity = useTransform(exitProgress, [0, 1], [1, 0]);
+
+  useEffect(() => {
+    const measure = () => {
+      const vidEl = sectionRef.current;
+      const projEl = document.getElementById("projects");
+      if (!vidEl || !projEl) return null;
+      const start = getOffsetInScrollContainer(vidEl);
+      const end = Math.max(start + 100, getOffsetInScrollContainer(projEl));
+      return { start, span: (end - start) * 0.49 };
+    };
+
+    const unsub = subscribeScrollMotion((next) => {
+      const bounds = measure();
+      if (!bounds) return;
+      const raw = (next.scroll - bounds.start) / bounds.span;
+      const clamped = raw < 0 ? 0 : raw > 1 ? 1 : raw;
+      const eased = 1 - Math.pow(1 - clamped, 4);
+      exitProgress.set(eased);
+      if (clamped > 0.02 && activeRef.current && !activeRef.current.paused) {
+        activeRef.current.pause();
+      }
+    });
+    return () => unsub();
+  }, [exitProgress]);
   /**
    * Scroll-settle hold (SCROLLING_PAUSED) — ref-only, never React state.
    * While the user actively scrolls, decoding + texture upload + progress
@@ -1033,10 +1080,18 @@ export function VideoShowcase() {
       id="video"
       tabIndex={-1}
       onKeyDown={handleShowcaseKeyDown}
-      className="section-frame section-tone-videos relative flex min-h-[100dvh] flex-col items-center justify-center overflow-x-clip pt-[max(5.25rem,var(--nav-safe-top))] pb-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] outline-none md:py-12 md:pt-[max(5rem,var(--nav-safe-top))]"
+      className="section-frame section-tone-videos relative flex min-h-[100dvh] flex-col items-center justify-center overflow-x-clip pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] pb-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] outline-none md:pb-12"
       aria-labelledby="video-heading"
     >
-      <Parallax3D depth={10} tilt={1.8} className="w-full">
+      <m.div
+        style={
+          prefersReducedMotion
+            ? { opacity: exitOpacity }
+            : { x: exitX, opacity: exitOpacity }
+        }
+        className="w-full will-change-transform"
+      >
+        <Parallax3D depth={10} tilt={1.8} className="w-full">
         <Container className="relative z-10 w-full max-w-none">
           {/* ── compact editorial heading ── */}
           <div className="cinematic-layer cinematic-layer--header mb-3 md:mb-5">
@@ -1075,10 +1130,8 @@ export function VideoShowcase() {
               <div
                 ref={playerWrapRef}
                 className={cn(
-                  "relative rounded-[24px] border border-[rgba(255,255,255,0.72)] p-[9px] shadow-[inset_0_2px_5px_rgba(255,255,255,0.9),inset_0_-4px_10px_rgba(17,17,17,0.10),0_24px_56px_-10px_rgba(17,17,17,0.20),0_4px_12px_rgba(17,17,17,0.08)]",
-                  tier === "low"
-                    ? "bg-[rgba(246,246,244,0.96)]"
-                    : "bg-[rgba(255,255,255,0.52)] backdrop-blur-[16px]",
+                  "relative rounded-[24px] p-[4px]",
+                  tier === "low" ? "clay-glass--lite" : "clay-glass",
                   "transition-[width] duration-[550ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
                   current.aspect === "portrait"
                     ? "w-[min(84vw,calc(min(54vh,500px)*9/16))]"
@@ -1088,7 +1141,7 @@ export function VideoShowcase() {
                 <div
                   ref={frameRef}
                   className={cn(
-                    "relative w-full overflow-hidden rounded-[14px] bg-black transition-[aspect-ratio] duration-[550ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                    "relative w-full overflow-hidden rounded-[20px] bg-black shadow-[inset_0_2px_4px_rgba(255,255,255,0.24),inset_0_-4px_10px_rgba(0,0,0,0.42)] transition-[aspect-ratio] duration-[550ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
                     current.aspect === "portrait"
                       ? "aspect-[9/16]"
                       : "aspect-video",
@@ -1229,7 +1282,7 @@ export function VideoShowcase() {
             <div
               role="tablist"
               aria-label="Filter videos by category"
-              className="mt-[12px] flex w-full max-w-[96vw] flex-nowrap items-center justify-center gap-1 md:mt-[14px] md:w-auto md:max-w-none md:flex-wrap md:gap-[8px]"
+              className="mx-auto mt-[10px] flex w-full max-w-[96vw] flex-nowrap items-center justify-center gap-1 md:mt-[14px] md:max-w-[min(92vw,760px)] md:flex-wrap md:gap-[8px]"
             >
               {VIDEO_CATEGORIES.map((category) => {
                 const isSelected = activeCategory === category;
@@ -1249,12 +1302,12 @@ export function VideoShowcase() {
                           }
                     }
                     className={cn(
-                      "inline-flex min-h-[32px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-[7px] py-1 font-sans text-[9px] font-semibold tracking-[0.02em] uppercase transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] sm:px-3 sm:text-[10.5px] sm:tracking-[0.04em] md:min-h-[36px] md:px-[14px] md:py-[6px] md:text-[11px] md:tracking-[0.06em]",
+                      "inline-flex min-h-[32px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-2 py-1 font-sans text-[8.5px] font-semibold tracking-[0.01em] uppercase transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12151A] sm:min-h-[36px] sm:px-3 sm:text-[10px] sm:tracking-[0.04em] md:px-[14px] md:py-[6px] md:text-[11px] md:tracking-[0.06em]",
                       isSelected
-                        ? "bg-[#111111] text-[#F6F6F4]"
+                        ? "bg-[#12151A] text-[#F8FAFC]"
                         : tier === "low"
-                          ? "border border-white/40 bg-[rgba(255,255,255,0.82)] text-[#111111] hover:bg-white"
-                          : "border border-white/40 bg-[rgba(255,255,255,0.45)] text-[#111111] hover:bg-white/75",
+                          ? "clay-glass--lite text-[#18202B] hover:bg-white"
+                          : "clay-glass text-[#18202B] hover:bg-white/80",
                     )}
                   >
                     {category}
@@ -1290,6 +1343,7 @@ export function VideoShowcase() {
           <div className="h-2" aria-hidden />
         </Container>
       </Parallax3D>
+      </m.div>
     </section>
   );
 }

@@ -41,10 +41,10 @@ const defaultValues: ContactFormValues = {
 };
 
 const LABEL_CLASS =
-  "mb-1 block font-sans text-[11px] font-medium tracking-[0.04em] text-[#F6F6F4] min-[900px]:mb-1.5 min-[900px]:text-[11.5px]";
+  "mb-1 block font-sans text-[11px] font-semibold tracking-[0.04em] text-[#12151A] min-[900px]:mb-1.5 min-[900px]:text-[11.5px]";
 
 const CONTROL_CLASS =
-  "w-full scroll-mt-24 scroll-mb-24 rounded-xl border border-[rgba(246,246,244,0.14)] bg-[rgba(246,246,244,0.07)] px-3 py-2 font-sans text-base text-[#F6F6F4] placeholder:text-[rgba(246,246,244,0.45)] transition-[border-color,background-color] duration-200 focus:border-[#F6F6F4] focus:outline-none min-[900px]:px-3.5 min-[900px]:py-2.5 min-[900px]:text-[13.5px]";
+  "w-full scroll-mt-24 scroll-mb-24 rounded-[14px] border border-[rgba(255,255,255,0.65)] bg-[rgba(255,255,255,0.68)] px-3 py-2 font-sans text-base text-[#18202B] placeholder:text-[#18202B]/45 shadow-[inset_0_1px_1px_rgba(255,255,255,0.75)] transition-[border-color,background-color] duration-200 focus:border-[#2E6F40] focus:bg-white/90 focus:outline-none min-[900px]:px-3.5 min-[900px]:py-2.5 min-[900px]:text-[13.5px]";
 
 function scrollFocusedFieldIntoView(el: HTMLElement | null) {
   if (!el || typeof window === "undefined") return;
@@ -65,7 +65,7 @@ function MessageCounter({ control }: { control: Control<ContactFormValues> }) {
   const messageLength = messageValue?.length ?? 0;
   return (
     <p
-      className="mt-1 text-right font-sans text-[11px] text-[rgba(246,246,244,0.5)] tabular-nums"
+      className="mt-1 text-right font-sans text-[11px] text-[rgba(17,17,17,0.55)] tabular-nums"
       aria-live="polite"
     >
       {messageLength}/{CONTACT_MESSAGE_MAX}
@@ -180,12 +180,12 @@ export function ContactForm() {
           className="flex min-h-[420px] flex-col justify-center py-2 font-sans"
         >
           <div
-            className="mb-5 flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(246,246,244,0.18)] bg-[rgba(246,246,244,0.08)]"
+            className="mb-5 flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(17,17,17,0.16)] bg-[rgba(255,255,255,0.7)]"
             aria-hidden="true"
           >
             <svg
               viewBox="0 0 24 24"
-              className="h-5 w-5 text-[#F6F6F4]"
+              className="h-5 w-5 text-[#111111]"
               fill="none"
               stroke="currentColor"
               strokeWidth="1.75"
@@ -195,27 +195,27 @@ export function ContactForm() {
               <path d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <p className="font-sans text-2xl font-bold tracking-[-0.02em] text-[#F6F6F4]">
+          <p className="font-sans text-2xl font-bold tracking-[-0.02em] text-[#111111]">
             Message received
           </p>
           <div
-            className="mt-4 h-px w-12 bg-[rgba(246,246,244,0.18)]"
+            className="mt-4 h-px w-12 bg-[rgba(17,17,17,0.16)]"
             aria-hidden="true"
           />
-          <p className="mt-4 max-w-sm font-sans text-sm leading-[1.65] text-[rgba(246,246,244,0.78)]">
+          <p className="mt-4 max-w-sm font-sans text-sm leading-[1.65] text-[rgba(17,17,17,0.78)]">
             I&apos;ll personally review your project and get back to you within
             24 hours.
           </p>
-          <p className="mt-6 font-sans text-sm text-[rgba(246,246,244,0.78)]">
+          <p className="mt-6 font-sans text-sm text-[rgba(17,17,17,0.78)]">
             Talk soon.
           </p>
-          <p className="mt-1.5 font-sans text-xs font-semibold tracking-[0.08em] text-[#F6F6F4] uppercase">
+          <p className="mt-1.5 font-sans text-xs font-semibold tracking-[0.08em] text-[#111111] uppercase">
             — Dhruva
           </p>
           <button
             type="button"
             onClick={handleSendAnother}
-            className="mt-7 inline-flex h-10 w-fit cursor-pointer items-center justify-center rounded-full border border-[rgba(255,255,255,0.28)] bg-[rgba(246,246,244,0.12)] backdrop-blur-md px-5 font-sans text-xs font-semibold tracking-[0.06em] text-[#F6F6F4] uppercase shadow-[inset_0_2px_3px_rgba(255,255,255,0.22),inset_0_-3px_6px_rgba(0,0,0,0.45),0_8px_20px_rgba(0,0,0,0.25)] transition-[background-color,box-shadow] hover:bg-[rgba(246,246,244,0.2)]"
+            className="mt-7 inline-flex h-10 w-fit cursor-pointer items-center justify-center rounded-full border border-[rgba(255,255,255,0.85)] bg-[rgba(255,255,255,0.72)] backdrop-blur-md px-5 font-sans text-xs font-semibold tracking-[0.06em] text-[#111111] uppercase shadow-[inset_0_2px_3px_rgba(255,255,255,0.95),0_8px_20px_rgba(17,17,17,0.12)] transition-[background-color,box-shadow] hover:bg-white"
           >
             Send another message
           </button>
@@ -254,15 +254,17 @@ export function ContactForm() {
                   scrollFocusedFieldIntoView(e.currentTarget);
                 }}
               />
-              {errors.name?.message ? (
-                <p
-                  id="contact-name-error"
-                  role="alert"
-                  className="mt-1 font-sans text-[11.5px] text-red-400"
-                >
-                  {errors.name.message}
-                </p>
-              ) : null}
+              <div className="mt-1 min-h-[16px]">
+                {errors.name?.message ? (
+                  <p
+                    id="contact-name-error"
+                    role="alert"
+                    className="font-sans text-[11.5px] leading-4 text-red-500"
+                  >
+                    {errors.name.message}
+                  </p>
+                ) : null}
+              </div>
             </div>
 
             <div>
@@ -288,15 +290,17 @@ export function ContactForm() {
                   scrollFocusedFieldIntoView(e.currentTarget);
                 }}
               />
-              {errors.email?.message ? (
-                <p
-                  id="contact-email-error"
-                  role="alert"
-                  className="mt-1 font-sans text-[11.5px] text-red-400"
-                >
-                  {errors.email.message}
-                </p>
-              ) : null}
+              <div className="mt-1 min-h-[16px]">
+                {errors.email?.message ? (
+                  <p
+                    id="contact-email-error"
+                    role="alert"
+                    className="font-sans text-[11.5px] leading-4 text-red-500"
+                  >
+                    {errors.email.message}
+                  </p>
+                ) : null}
+              </div>
             </div>
           </div>
 
@@ -372,16 +376,20 @@ export function ContactForm() {
                 scrollFocusedFieldIntoView(e.currentTarget);
               }}
             />
-            {errors.message?.message ? (
-              <p
-                id="contact-message-error"
-                role="alert"
-                className="mt-1 font-sans text-[11.5px] text-red-400"
-              >
-                {errors.message.message}
-              </p>
-            ) : null}
-            <MessageCounter control={control} />
+            <div className="mt-1 flex min-h-[16px] items-start justify-between gap-2">
+              {errors.message?.message ? (
+                <p
+                  id="contact-message-error"
+                  role="alert"
+                  className="font-sans text-[11.5px] leading-4 text-red-500"
+                >
+                  {errors.message.message}
+                </p>
+              ) : (
+                <span />
+              )}
+              <MessageCounter control={control} />
+            </div>
           </div>
 
           {submissionError ? (
@@ -412,12 +420,12 @@ export function ContactForm() {
             type="submit"
             disabled={isSubmitting}
             onClick={() => play("ui-click")}
-            className="group mt-1 inline-flex h-[42px] w-full cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.85)] bg-gradient-to-b from-[#FFFFFF]/95 to-[#E5E5E0]/90 backdrop-blur-md font-sans text-[11.5px] font-bold tracking-[0.08em] text-[#111111] uppercase shadow-[inset_0_2px_4px_rgba(255,255,255,0.95),inset_0_-4px_8px_rgba(17,17,17,0.14),0_12px_28px_rgba(0,0,0,0.32),0_3px_8px_rgba(0,0,0,0.16)] transition-[transform,opacity,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.015] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none min-[900px]:h-[46px] min-[900px]:text-[12px]"
+            className="group mt-1 inline-flex h-[44px] w-full cursor-pointer items-center justify-center rounded-full bg-[#12151A] font-sans text-[11.5px] font-bold tracking-[0.08em] text-[#F8FAFC] uppercase shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),inset_0_-4px_8px_rgba(0,0,0,0.45),0_12px_28px_rgba(15,23,42,0.22)] transition-[transform,background-color,opacity,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.012] hover:bg-[#1E232B] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none min-[900px]:h-[48px] min-[900px]:text-[12px]"
           >
             {isSubmitting ? (
               <span className="inline-flex items-center gap-2.5">
                 <span
-                  className="h-4 w-4 animate-spin rounded-full border border-[#111111]/30 border-t-[#111111]"
+                  className="h-4 w-4 animate-spin rounded-full border border-[#F6F6F4]/30 border-t-[#F6F6F4]"
                   style={{ animationDuration: "0.85s" }}
                   aria-hidden="true"
                 />

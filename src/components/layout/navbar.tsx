@@ -139,18 +139,13 @@ export function Navbar() {
   ];
 
   const filledId = hoveredId ?? activeNavId ?? SECTION_IDS.contact;
-  const isDarkSection =
-    displayId === SECTION_IDS.projects ||
-    displayId === SECTION_IDS.about ||
-    displayId === SECTION_IDS.contact;
-  const pillFillClass = isDarkSection
-    ? "pointer-events-none absolute inset-0 z-0 rounded-full border border-[rgba(246,246,244,0.22)] bg-[rgba(246,246,244,0.16)] shadow-[inset_0_1px_2px_rgba(255,255,255,0.22),0_4px_12px_rgba(0,0,0,0.25)]"
-    : "pointer-events-none absolute inset-0 z-0 rounded-full bg-gradient-to-b from-[#2C2C32] to-[#0D0D10] shadow-[inset_0_2px_3px_rgba(255,255,255,0.32),inset_0_-3px_6px_rgba(0,0,0,0.7),0_4px_12px_rgba(17,17,17,0.32)]";
+  // Unified light clay-glass across the entire site
+  const isDarkSection = false;
+  const pillFillClass =
+    "pointer-events-none absolute inset-0 z-0 rounded-full bg-[#12151A] shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),inset_0_-3px_6px_rgba(0,0,0,0.6),0_4px_12px_rgba(15,23,42,0.22)]";
   const fillTransition = {
-    type: "spring" as const,
-    stiffness: 360,
-    damping: 22,
-    mass: 0.75,
+    duration: 0.85,
+    ease: [0.16, 1, 0.3, 1] as const,
   };
 
   return (
@@ -170,16 +165,7 @@ export function Navbar() {
             }
             className={cn(
               "navbar__inner relative z-10 flex h-[52px] w-[min(92%,1160px)] items-center justify-between gap-2 rounded-full p-[6px_6px_6px_10px] transition-[background-color,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:gap-3",
-              isDarkSection
-                ? "border border-[rgba(246,246,244,0.22)] shadow-[inset_0_2px_4px_rgba(255,255,255,0.16),inset_0_-3px_8px_rgba(0,0,0,0.45),0_14px_34px_rgba(0,0,0,0.28),0_3px_8px_rgba(0,0,0,0.14)]"
-                : "border border-[rgba(255,255,255,0.68)] shadow-[inset_0_2px_4px_rgba(255,255,255,0.88),inset_0_-3px_8px_rgba(17,17,17,0.09),0_14px_34px_rgba(17,17,17,0.10),0_3px_8px_rgba(17,17,17,0.06)]",
-              tier === "low"
-                ? isDarkSection
-                  ? "bg-[rgba(14,14,18,0.92)]"
-                  : "bg-[rgba(245,244,240,0.92)]"
-                : isDarkSection
-                  ? "bg-[rgba(14,14,18,0.58)]"
-                  : "bg-[rgba(255,255,255,0.38)]",
+              tier === "low" ? "clay-glass--lite" : "clay-glass",
             )}
           >
             {/* LEFT — wordmark (scrolls to top) */}
@@ -340,10 +326,8 @@ export function Navbar() {
                     : undefined
                 }
                 className={cn(
-                  "nav-menu-panel relative z-10 w-full max-w-[460px] rounded-[28px] border-[1.5px] border-[rgba(255,255,255,0.72)] p-5 shadow-[inset_0_2px_4px_rgba(255,255,255,0.9),inset_0_-4px_10px_rgba(17,17,17,0.08),0_24px_60px_rgba(17,17,17,0.2)]",
-                  tier === "low"
-                    ? "bg-[rgba(246,246,244,0.96)]"
-                    : "bg-[rgba(255,255,255,0.74)]",
+                  "nav-menu-panel relative z-10 w-full max-w-[460px] rounded-[28px] p-5",
+                  tier === "low" ? "clay-glass--lite" : "clay-glass",
                 )}
               >
                 <div className="flex h-10 items-center justify-between px-1">

@@ -131,10 +131,10 @@ export function SocialIcon({ link, className }: SocialIconProps) {
         }}
         onClick={() => play("ui-click")}
         className={cn(
-          "group inline-flex min-h-[40px] w-fit max-w-full min-w-0 items-center gap-2.5 text-[rgba(246,246,244,0.85)] transition-[transform,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] lg:min-h-9",
-          "hover:translate-x-1 hover:text-[#F6F6F4]",
+          "group inline-flex min-h-[40px] w-fit max-w-full min-w-0 items-center gap-2.5 text-[rgba(17,17,17,0.8)] transition-[transform,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] lg:min-h-9",
+          "hover:translate-x-1 hover:text-[#111111]",
           "active:scale-[0.985] motion-reduce:transform-none motion-reduce:active:scale-100",
-          "focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/70",
+          "focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]/60",
           className,
         )}
       >
@@ -151,11 +151,11 @@ export function SocialIcon({ link, className }: SocialIconProps) {
           type="button"
           onClick={handleCopyEmail}
           aria-label={copied ? "Email copied" : "Copy email address"}
-          className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[rgba(246,246,244,0.18)] bg-[rgba(246,246,244,0.08)] px-2.5 font-sans text-[11px] font-medium text-[rgba(246,246,244,0.82)] transition-[background-color,border-color,color,transform] duration-200 hover:border-[rgba(246,246,244,0.34)] hover:bg-[rgba(246,246,244,0.14)] hover:text-[#F6F6F4] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6F6F4]/70"
+          className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[rgba(17,17,17,0.16)] bg-[rgba(255,255,255,0.65)] px-2.5 font-sans text-[11px] font-medium text-[rgba(17,17,17,0.82)] transition-[background-color,border-color,color,transform] duration-200 hover:border-[rgba(17,17,17,0.3)] hover:bg-white hover:text-[#111111] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]/60"
         >
           {copied ? (
             <>
-              <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+              <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
               <span>Copied</span>
             </>
           ) : (

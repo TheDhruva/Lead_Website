@@ -14,32 +14,44 @@ import { usePerformanceTier } from "@/hooks/use-performance-tier";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { getOptimizedMediaUrl } from "@/lib/cloudinary";
 import { BLUR_PLACEHOLDER_DATA_URL } from "@/lib/media/image-placeholder";
-import { fetchPortfolioItems, mapRowsToAboutData } from "@/lib/portfolio-items";
+import {
+  type PortfolioItemRow,
+  fetchPortfolioItems,
+  mapRowsToAboutData,
+} from "@/lib/portfolio-items";
 import { getScrollContainer } from "@/lib/scroll/scroll-container";
 import { cn } from "@/lib/utils";
 
 const APPLE_EASE = [0.22, 1, 0.36, 1] as const;
 
+interface AboutProps {
+  initialRows?: PortfolioItemRow[];
+  serverLoaded?: boolean;
+}
+
 /**
- * About section — minimal personal introduction in a burgundy glass card
- * over the pink twilight cloudscape.
+ * About section — unified clay-glass card with portrait and editorial copy.
  */
-export function About() {
+export function About({
+  initialRows,
+  serverLoaded = false,
+}: AboutProps = {}) {
   const sectionRef = useRef<HTMLElement>(null);
   const [revealed, setRevealed] = useState(false);
   const [portrait, setPortrait] = useState<{ src: string | null; alt: string }>(
-    aboutPortrait,
+    () => {
+      if (initialRows && initialRows.length > 0) {
+        const mapped = mapRowsToAboutData(initialRows);
+        if (mapped.portrait) return mapped.portrait;
+      }
+      return aboutPortrait;
+    },
   );
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
-  const blurRadius =
-    tier === "high"
-      ? "blur(18px)"
-      : tier === "balanced"
-        ? "blur(8px)"
-        : undefined;
 
   useEffect(() => {
+    if (serverLoaded) return;
     let active = true;
     void fetchPortfolioItems("about").then((rows) => {
       if (!active || rows.length === 0) return;
@@ -49,7 +61,7 @@ export function About() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [serverLoaded]);
 
   useCinematicSection(sectionRef, "services");
 
@@ -77,7 +89,7 @@ export function About() {
       ref={sectionRef}
       id={SECTION_IDS.about}
       aria-labelledby="about-heading"
-      className="relative flex min-h-[100dvh] w-full items-center justify-center pt-[max(5.5rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:py-12"
+      className="relative flex min-h-[100dvh] w-full items-center justify-center pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:py-12 md:pt-[clamp(84px,11vh,120px)]"
     >
       <Parallax3D depth={11} tilt={1.8} className="flex w-full justify-center">
         <m.div
@@ -87,16 +99,9 @@ export function About() {
             duration: prefersReducedMotion ? 0 : 0.85,
             ease: APPLE_EASE,
           }}
-          style={
-            blurRadius
-              ? { WebkitBackdropFilter: blurRadius, backdropFilter: blurRadius }
-              : undefined
-          }
           className={cn(
-            "w-[min(92vw,980px)] rounded-[24px] border border-[rgba(246,246,244,0.24)] p-6 shadow-[inset_0_2px_4px_rgba(255,255,255,0.20),inset_0_-5px_12px_rgba(0,0,0,0.50),0_26px_64px_rgba(24,6,12,0.42),0_6px_16px_rgba(24,6,12,0.20)] sm:p-8 md:mt-[48px] md:rounded-[28px] md:p-[clamp(28px,4vw,48px)]",
-            tier === "low"
-              ? "bg-[rgba(52,14,24,0.92)]"
-              : "bg-[rgba(52,14,24,0.74)]",
+            "w-[min(92vw,1160px)] rounded-[26px] p-6 sm:p-8 md:rounded-[28px] md:p-[clamp(28px,4vw,48px)]",
+            tier === "low" ? "clay-glass--lite" : "clay-glass",
           )}
         >
           <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-[260px_minmax(0,1fr)] md:gap-10 lg:gap-12">
@@ -105,7 +110,7 @@ export function About() {
               <div
                 data-portrait-placeholder="true"
                 className={cn(
-                  "relative aspect-[4/5] w-full overflow-hidden rounded-[18px] border border-[rgba(246,246,244,0.18)] bg-[#220a10] shadow-[0_12px_30px_rgba(0,0,0,0.28)]",
+                  "relative aspect-[4/5] w-full overflow-hidden rounded-[20px] border border-[rgba(255,255,255,0.7)] bg-[#E8EEF5] shadow-[0_14px_32px_rgba(15,23,42,0.14)]",
                   !portrait.src && "border-dashed",
                 )}
               >
@@ -124,11 +129,11 @@ export function About() {
               </div>
             </div>
 
-            {/* Editorial Copy — right on desktop, centered/clean below on mobile */}
-            <div className="flex min-w-0 flex-col gap-4 text-center md:gap-5 md:text-left">
+            {/* Editorial Copy — right on desktop, centered below on mobile */}
+            <div className="flex min-w-0 flex-col items-center gap-4 text-center md:items-start md:gap-5 md:text-left">
               <h2
                 id="about-heading"
-                className="font-condensed text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.02] font-normal tracking-[-0.01em] text-[#F6F6F4] uppercase"
+                className="font-condensed text-[clamp(1.85rem,3.6vw,3.1rem)] leading-[1.02] font-normal tracking-[-0.02em] text-[#12151A] uppercase"
               >
                 <AnimatedText
                   segments="JUST A GUY, FIGURING THINGS OUT."
@@ -136,12 +141,16 @@ export function About() {
                 />
               </h2>
 
-              <p className="mx-auto max-w-[52ch] font-mono text-[0.875rem] leading-[1.68] text-[rgba(246,246,244,0.86)] sm:text-[0.95rem] md:mx-0 md:text-[1.02rem]">
-                We&apos;re just a curious bunch of ideas, experiments, and late
-                nights trying to make something meaningful. We learn by
-                building, make mistakes along the way, and keep getting better
-                at what we do. This little corner of the internet is where we
-                put some of that work.
+              <p className="max-w-[52ch] font-sans text-[0.95rem] leading-[1.68] text-[#18202B] sm:text-[1.02rem]">
+                I&apos;m just a curious mix of ideas, experiments, and late
+                nights trying to build something meaningful. I learn by
+                shipping, make mistakes along the way, and keep sharpening the
+                craft. This little corner of the internet is where I put some of
+                that work.
+              </p>
+
+              <p className="font-sans text-[12px] font-semibold tracking-[0.08em] text-[#18202B]/70 uppercase">
+                Video Editing • Web Dev • Branding
               </p>
             </div>
           </div>

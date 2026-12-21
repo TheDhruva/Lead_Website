@@ -19,6 +19,30 @@ import { useTheatreIntro } from "@/providers/theatre-intro-provider";
 
 const ASSET_BASE = "/series-reel";
 
+/* ─────────────────────────────────────────────────────────────
+   Synchronized VIDEOS <-> WEBSITES Transition Timing Constants
+   Single unified timeline: 850ms, cubic-bezier(0.16, 1, 0.3, 1)
+   ───────────────────────────────────────────────────────────── */
+export const PAN_TRANSITION_DURATION_MS = 850;
+export const PAN_EASING_TUPLE = [0.16, 1, 0.3, 1] as const;
+const SKY_SCALE_START = 1.04;
+const MOUNTAINS_DRIFT_X_PX = 45;
+const CLIFF_DRIFT_X_PX = 120;
+
+const PRELOAD_TRANSITION_DESKTOP = [
+  `${ASSET_BASE}/alpine-sky.webp`,
+  `${ASSET_BASE}/alpine-mountains.webp`,
+  `${ASSET_BASE}/alpine-cliff.webp`,
+  `${ASSET_BASE}/tree.webp`,
+];
+
+const PRELOAD_TRANSITION_MOBILE = [
+  `${ASSET_BASE}/alpine-sky-mobile.webp`,
+  `${ASSET_BASE}/alpine-mountains-mobile.webp`,
+  `${ASSET_BASE}/alpine-cliff-mobile.webp`,
+  `${ASSET_BASE}/tree-mobile.webp`,
+];
+
 interface Anchors {
   work: number;
   services: number;
@@ -41,6 +65,17 @@ function lerp(a: number, b: number, t: number): number {
 function smoothstep(t: number): number {
   const c = clamp01(t);
   return c * c * (3 - 2 * c);
+}
+
+function appleEaseOut(t: number): number {
+  const c = clamp01(t);
+  return 1 - Math.pow(1 - c, 3);
+}
+
+/** Approximation of CSS cubic-bezier(0.16, 1, 0.3, 1) for scroll-linked transforms. */
+function easePan(t: number): number {
+  const c = clamp01(t);
+  return 1 - Math.pow(1 - c, 4);
 }
 
 function setLayerStyle(
@@ -108,16 +143,45 @@ export function CinematicParallaxBackground() {
     introRef.current = { hasEntered, departing };
   }, [hasEntered, departing]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const urls =
+      window.innerWidth < 768
+        ? PRELOAD_TRANSITION_MOBILE
+        : PRELOAD_TRANSITION_DESKTOP;
+
+    const runPreload = () => {
+      urls.forEach((src) => {
+        const img = new window.Image();
+        img.src = src;
+        if (typeof img.decode === "function") {
+          void img.decode().catch(() => {});
+        }
+      });
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === "function") {
+      const idleId = win.requestIdleCallback(runPreload, { timeout: 1200 });
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+    const timer = window.setTimeout(runPreload, 400);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const skyRef = useRef<HTMLImageElement>(null);
   const cloudLeftRef = useRef<HTMLImageElement>(null);
-  const sunsetSkyRef = useRef<HTMLImageElement>(null);
-  const sunsetWarmthRef = useRef<HTMLDivElement>(null);
-  const meadowSunsetRef = useRef<HTMLImageElement>(null);
+  const alpineWrapRef = useRef<HTMLDivElement>(null);
+  const alpineSkyRef = useRef<HTMLImageElement>(null);
+  const alpineMountainsRef = useRef<HTMLImageElement>(null);
+  const alpineMistRef = useRef<HTMLDivElement>(null);
+  const alpineCliffRef = useRef<HTMLImageElement>(null);
   const meadowRef = useRef<HTMLImageElement>(null);
-  const treeSunsetLeftRef = useRef<HTMLImageElement>(null);
   const treeLeftRef = useRef<HTMLImageElement>(null);
-  const palmRef = useRef<HTMLImageElement>(null);
-  const palmRightRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     let destroyed = false;
@@ -148,14 +212,23 @@ export function CinematicParallaxBackground() {
         anchors.contact,
       );
 
-      // 1. Blue Sky (stays continuous from Hero to Services, sliding slightly up & zooming out gently — always >= 1.01 scale)
+      // Synchronized 850ms pan timeline (0 -> 1 across VIDEOS <-> WEBSITES)
+      const wipeT = clamp01(pVidToProj);
+      const panT = easePan(wipeT);
+      // Single shared viewport coordinate (vw) for both the wipe seam and the tree center
+      const seamVw = lerp(116, -20, panT);
+      const wipeLinePct = Math.max(0, Math.min(100, seamVw));
+      const incomingT = panT;
+      // Outgoing daytime sky & meadow stay solid on the left of the seam, hidden completely once wipe finishes
+      const outgoingFade = wipeT >= 0.98 ? 0 : 1;
+
+      // 1. Blue Sky (Hero -> Videos, covered on right by Alpine clip-path, hidden once wipe completes)
       const skyIn = clamp01((dive - 0.25) / 0.75);
-      const skyOut = 1 - pVidToProj;
-      const skyOpacity = skyIn * skyOut;
+      const skyOpacity = skyIn * outgoingFade;
       if (skyRef.current) {
         const skyScale =
           lerp(1.14, 1.08, dive) - pWorkToSvc * 0.04 - pSvcToVid * 0.03;
-        const skyX = ptrX * 0.8;
+        const skyX = ptrX * 0.8 - panT * 4.5;
         const skyY = -pWorkToSvc * 4 + ptrY * 0.6;
         setLayerStyle(
           skyRef.current,
@@ -164,7 +237,7 @@ export function CinematicParallaxBackground() {
         );
       }
 
-      // 3. Left Cloud (appears on Hero behind text; right cloud lives in ForegroundRightCloud at z-20 above text)
+      // 3. Left Cloud (Hero only)
       const cloudOpacity = skyIn * (1 - pWorkToSvc);
       if (cloudLeftRef.current) {
         const x = lerp(-18, -2, skyIn) - pWorkToSvc * 36 + ptrX * 2.8;
@@ -176,72 +249,97 @@ export function CinematicParallaxBackground() {
         );
       }
 
-      // 4. Sunset / City / Shoreline Background (zoomed in on Websites, zooms out through About, completely zoomed out at Contact)
-      const sunsetOpacity = pVidToProj;
-      if (sunsetSkyRef.current) {
-        const scale = lerp(1.38, 1.18, pProjToAbout) - pAboutToContact * 0.17;
-        const x = ptrX * 0.9;
-        const y = lerp(12, 5, pProjToAbout) - pAboutToContact * 5 + ptrY * 0.7;
-        setLayerStyle(
-          sunsetSkyRef.current,
-          sunsetOpacity,
-          `translate3d(${x.toFixed(2)}%, ${y.toFixed(2)}%, 0) scale(${scale.toFixed(4)})`,
-        );
-      }
-      if (sunsetWarmthRef.current) {
-        const warmOp = pVidToProj * (1 - pProjToAbout) * 0.28;
-        setLayerStyle(sunsetWarmthRef.current, warmOp);
-      }
-
-      // 5. Meadow (daytime fades out on Videos -> Websites, revealing sunset-graded Meadow behind it)
-      const meadowX = ptrX * 1.4;
+      // 4. Meadow (Services -> Videos, hidden once wipe completes)
+      const meadowX = ptrX * 1.4 - panT * 7;
       const meadowY =
-        lerp(100, 18, pWorkToSvc) +
-        pSvcToVid * 4 +
-        pProjToAbout * 42 +
-        ptrY * 0.9;
+        lerp(100, 18, pWorkToSvc) + pSvcToVid * 4 + panT * 4 + ptrY * 0.9;
       const meadowScale = lerp(1.06, 1.16, pWorkToSvc) - pSvcToVid * 0.14;
       const meadowTransform = `translate3d(${meadowX.toFixed(2)}%, ${meadowY.toFixed(2)}%, 0) scale(${meadowScale.toFixed(4)})`;
-      const meadowDayOpacity = (1 - pVidToProj) * (1 - pProjToAbout);
-      const meadowSunsetOpacity = pVidToProj * (1 - pProjToAbout);
-      setLayerStyle(
-        meadowSunsetRef.current,
-        meadowSunsetOpacity,
-        meadowTransform,
-      );
-      setLayerStyle(meadowRef.current, meadowDayOpacity, meadowTransform);
+      setLayerStyle(meadowRef.current, outgoingFade, meadowTransform);
 
-      // 6. Left Framing Tree (right-side foreground tree lives in ForegroundRightTree at z-20)
-      const treeDayOpacity = pSvcToVid * (1 - pVidToProj) * (1 - pProjToAbout);
-      const treeSunsetOpacity = pVidToProj * (1 - pProjToAbout);
-      const treeLeftX =
-        lerp(-18, 0, pSvcToVid) - pProjToAbout * 24 + ptrX * 2.4;
+      // 5. Left Framing Tree (exits left ahead of the right-tree wipe, hidden once wipe completes)
+      const treeDayOpacity =
+        wipeT >= 0.98 ? 0 : pSvcToVid * (1 - easePan(clamp01(wipeT / 0.5)));
+      const treeLeftX = lerp(-18, 0, pSvcToVid) - panT * 26 + ptrX * 2.4;
       const treeLeftY = ptrY * 1.6;
-      const treeLeftTransform = `translate3d(${treeLeftX.toFixed(2)}%, ${treeLeftY.toFixed(2)}%, 0)`;
-
       setLayerStyle(
-        treeSunsetLeftRef.current,
-        treeSunsetOpacity,
-        treeLeftTransform,
+        treeLeftRef.current,
+        treeDayOpacity,
+        `translate3d(${treeLeftX.toFixed(2)}%, ${treeLeftY.toFixed(2)}%, 0)`,
       );
-      setLayerStyle(treeLeftRef.current, treeDayOpacity, treeLeftTransform);
 
-      // 7. Contact Palm Trees (independent smooth scroll parallax behind #contact cards)
-      const palmY = lerp(8, 0, pAboutToContact) + ptrY * 1.5;
-      if (palmRef.current) {
-        const palmLeftX = lerp(-18, 0, pAboutToContact) + ptrX * 2.2;
+      // 6. Incoming WEBSITES Depth-Layered Alpine Stack (clipped to right of sweeping tree seam)
+      const alpineWrap = alpineWrapRef.current;
+      const isWiping = wipeT > 0.002 && wipeT < 0.995;
+      const wc = isWiping ? "transform" : "auto";
+      if (alpineWrap) alpineWrap.style.willChange = wc;
+      if (alpineSkyRef.current) alpineSkyRef.current.style.willChange = wc;
+      if (alpineMountainsRef.current) alpineMountainsRef.current.style.willChange = wc;
+      if (alpineCliffRef.current) alpineCliffRef.current.style.willChange = wc;
+      if (alpineWrap) {
+        if (wipeT <= 0.002) {
+          alpineWrap.style.visibility = "hidden";
+          alpineWrap.style.opacity = "0";
+          alpineWrap.style.clipPath = "inset(0 0 0 100%)";
+        } else if (wipeT >= 0.98) {
+          alpineWrap.style.visibility = "visible";
+          alpineWrap.style.opacity = "1";
+          alpineWrap.style.clipPath = "none";
+        } else {
+          alpineWrap.style.visibility = "visible";
+          alpineWrap.style.opacity = "1";
+          alpineWrap.style.clipPath = prefersReducedMotion
+            ? "none"
+            : `inset(0 0 0 ${wipeLinePct.toFixed(2)}%)`;
+        }
+      }
+
+      // Background Sky.png (FAR — slowest depth): scale(1.04) -> scale(1)
+      if (alpineSkyRef.current) {
+        const s =
+          lerp(SKY_SCALE_START, 1.02, pProjToAbout) - pAboutToContact * 0.02;
+        const x = ptrX * 0.35;
+        const y = lerp(0, -1.5, pProjToAbout) - pAboutToContact * 1.5 + ptrY * 0.25;
         setLayerStyle(
-          palmRef.current,
-          pAboutToContact,
-          `translate3d(${palmLeftX.toFixed(2)}%, ${palmY.toFixed(2)}%, 0)`,
+          alpineSkyRef.current,
+          wipeT > 0.002 ? 1 : 0,
+          `translate3d(${x.toFixed(2)}%, ${y.toFixed(2)}%, 0) scale(${s.toFixed(4)})`,
         );
       }
-      if (palmRightRef.current) {
-        const palmRightX = lerp(18, 0, pAboutToContact) + ptrX * 2.2;
+
+      // Mid-background Mountains.png (MID — settles lower across About -> Contact)
+      if (alpineMountainsRef.current) {
+        const s = lerp(1.08, 1.03, pProjToAbout) - pAboutToContact * 0.03;
+        const driftX = lerp(MOUNTAINS_DRIFT_X_PX, 0, incomingT);
+        const x = ptrX * 0.9;
+        const y =
+          lerp(0, 6, pProjToAbout) + pAboutToContact * 8 + ptrY * 0.6;
         setLayerStyle(
-          palmRightRef.current,
-          pAboutToContact,
-          `translate3d(${palmRightX.toFixed(2)}%, ${palmY.toFixed(2)}%, 0)`,
+          alpineMountainsRef.current,
+          wipeT > 0.002 ? 1 : 0,
+          `translate3d(calc(${x.toFixed(2)}% + ${driftX.toFixed(1)}px), ${y.toFixed(2)}%, 0) scale(${s.toFixed(4)})`,
+        );
+      }
+
+      if (alpineMistRef.current) {
+        const mistOp = incomingT * (1 - pAboutToContact * 0.55) * 0.55;
+        setLayerStyle(alpineMistRef.current, mistOp);
+      }
+
+      // Anchor Terrain Cliff.png (CLOSE — already lower/left/smaller from Websites,
+      // shifts further left/down on About, slides completely out left on Contact)
+      if (alpineCliffRef.current) {
+        const cliffPull = appleEaseOut(pProjToAbout);
+        const cliffExit = appleEaseOut(pAboutToContact);
+        const s = lerp(0.9, 0.84, cliffPull) - cliffExit * 0.06;
+        const driftX = lerp(CLIFF_DRIFT_X_PX, 0, incomingT);
+        const x = -6 - cliffPull * 8 - cliffExit * 44 + ptrX * 2.4;
+        const y = 12 + cliffPull * 6 + cliffExit * 22 + ptrY * 1.5;
+        const cliffOp = wipeT > 0.002 ? 1 - cliffExit : 0;
+        setLayerStyle(
+          alpineCliffRef.current,
+          cliffOp,
+          `translate3d(calc(${x.toFixed(2)}% + ${driftX.toFixed(1)}px), ${y.toFixed(2)}%, 0) scale(${s.toFixed(4)})`,
         );
       }
     };
@@ -297,13 +395,14 @@ export function CinematicParallaxBackground() {
       scheduleTick();
     });
 
-    const unsubscribePointer = prefersReducedMotion
-      ? () => {}
-      : pointerEngine.subscribe((frame) => {
-          ptrX = frame.nx;
-          ptrY = frame.ny;
-          scheduleTick();
-        });
+    const unsubscribePointer =
+      prefersReducedMotion || isLowTier
+        ? () => {}
+        : pointerEngine.subscribe((frame) => {
+            ptrX = frame.nx;
+            ptrY = frame.ny;
+            scheduleTick();
+          });
 
     const handleResize = () => {
       anchors = measureAnchors(getScrollMotionFrame().limit);
@@ -369,23 +468,15 @@ export function CinematicParallaxBackground() {
   }, [prefersReducedMotion, isLowTier]);
 
   return (
-    <div className="global-canvas__layers" aria-hidden="true">
-      {/* Sunset / City / Shoreline base (revealed for Projects -> Contact) */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        ref={sunsetSkyRef}
-        src={`${ASSET_BASE}/background.webp`}
-        srcSet={`${ASSET_BASE}/background-mobile.webp 960w, ${ASSET_BASE}/background.webp 1774w`}
-        sizes="100vw"
-        alt=""
-        width={1774}
-        height={887}
-        decoding="async"
-        className="absolute inset-y-0 -left-[4%] h-full w-[108%] max-w-none object-cover"
-        style={{ opacity: 0, visibility: "hidden" }}
-      />
-
-      {/* Daytime Blue Sky */}
+    <div
+      className={
+        isLowTier
+          ? "global-canvas__layers"
+          : "global-canvas__layers world-color-grade"
+      }
+      aria-hidden="true"
+    >
+      {/* Daytime Blue Sky (Hero -> Videos) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={skyRef}
@@ -419,20 +510,7 @@ export function CinematicParallaxBackground() {
         />
       </div>
 
-      {/* Rolling Grass Meadow (Sunset copy behind, Daytime on top) */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        ref={meadowSunsetRef}
-        src={`${ASSET_BASE}/meadow-sunset.webp`}
-        srcSet={`${ASSET_BASE}/meadow-sunset-mobile.webp 960w, ${ASSET_BASE}/meadow-sunset.webp 1920w`}
-        sizes="100vw"
-        alt=""
-        width={1920}
-        height={1072}
-        decoding="async"
-        className="absolute inset-y-0 -left-[4%] h-full w-[108%] max-w-none object-cover object-bottom"
-        style={{ opacity: 0, visibility: "hidden" }}
-      />
+      {/* Rolling Daytime Grass Meadow (Services -> Videos) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={meadowRef}
@@ -447,31 +525,7 @@ export function CinematicParallaxBackground() {
         style={{ opacity: 0, visibility: "hidden" }}
       />
 
-      {/* Subtle warm tint over meadow during sunset (skipped on low-tier GPUs) */}
-      {!isLowTier ? (
-        <div
-          ref={sunsetWarmthRef}
-          className="absolute inset-0 bg-gradient-to-b from-amber-500/20 via-rose-500/15 to-transparent mix-blend-soft-light"
-          style={{ opacity: 0, visibility: "hidden" }}
-        />
-      ) : null}
-
-      {/* Left Canopy Tree — Sunset copy behind, Daytime on top (right tree lives in VideoShowcase at z-20) */}
-      {!isLowTier ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          ref={treeSunsetLeftRef}
-          src={`${ASSET_BASE}/tree-sunset.webp`}
-          srcSet={`${ASSET_BASE}/tree-sunset-mobile.webp 680w, ${ASSET_BASE}/tree-sunset.webp 1122w`}
-          sizes="(max-width: 767px) 100vw, 94vw"
-          alt=""
-          width={1122}
-          height={1402}
-          decoding="async"
-          className="pointer-events-none absolute -top-[89.9vh] -left-[58.5vw] h-[186.5vh] w-[93.3vw] max-w-none object-fill max-md:-left-[68vw] max-md:w-[100vw]"
-          style={{ opacity: 0, visibility: "hidden" }}
-        />
-      ) : null}
+      {/* Left Canopy Tree — Daytime (right tree sweeps across in ForegroundRightTree) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={treeLeftRef}
@@ -482,44 +536,79 @@ export function CinematicParallaxBackground() {
         width={1122}
         height={1402}
         decoding="async"
-        className="pointer-events-none absolute -top-[89.9vh] -left-[58.5vw] h-[186.5vh] w-[93.3vw] max-w-none object-fill max-md:-left-[68vw] max-md:w-[100vw]"
+        className="pointer-events-none absolute -top-[89.9vh] -left-[58.5vw] h-[186.5vh] w-[93.3vw] max-w-none object-fill max-md:-left-[72vw] max-md:w-[116vw]"
         style={{ opacity: 0, visibility: "hidden" }}
       />
 
-      {/* Contact Palm Trees — exact Framer Palm 1 (left) & Palm 2 (right) placement */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        ref={palmRef}
-        src={`${ASSET_BASE}/palm.webp`}
-        alt=""
-        width={686}
-        height={1080}
-        decoding="async"
-        className="pointer-events-none absolute -bottom-[46.7vh] -left-[36vw] h-[162vh] w-[64.4vw] max-w-none object-fill max-md:-bottom-[32dvh] max-md:-left-[44vw] max-md:h-[115dvh] max-md:w-[70vw]"
-        style={{ opacity: 0, visibility: "hidden" }}
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        ref={palmRightRef}
-        src={`${ASSET_BASE}/palm-2.webp`}
-        srcSet={`${ASSET_BASE}/palm-2-mobile.webp 800w, ${ASSET_BASE}/palm-2.webp 1920w`}
-        sizes="(max-width: 767px) 75vw, 1080px"
-        alt=""
-        width={1920}
-        height={2898}
-        decoding="async"
-        className="pointer-events-none absolute -top-[26vh] -right-[36vw] h-[180vh] w-[75vw] max-w-[1080px] object-contain max-md:-top-[16dvh] max-md:-right-[44vw] max-md:h-[125dvh] max-md:w-[75vw]"
-        style={{ opacity: 0, visibility: "hidden" }}
-      />
+      {/* Alpine World — revealed behind the sweeping right tree (Websites -> About -> Contact) */}
+      <div
+        ref={alpineWrapRef}
+        className="pointer-events-none absolute inset-0 overflow-hidden will-change-[opacity]"
+        style={{
+          opacity: 0,
+          visibility: "hidden",
+        }}
+      >
+        {/* 1. Alpine Sky */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={alpineSkyRef}
+          src={`${ASSET_BASE}/alpine-sky.webp`}
+          srcSet={`${ASSET_BASE}/alpine-sky-mobile.webp 960w, ${ASSET_BASE}/alpine-sky.webp 1672w`}
+          sizes="100vw"
+          alt=""
+          width={1672}
+          height={941}
+          decoding="async"
+          className="absolute inset-y-0 -left-[4%] h-[108%] w-[108%] max-w-none origin-center object-cover"
+          style={{ opacity: 0, visibility: "hidden" }}
+        />
+
+        {/* 2. Distant Mountains */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={alpineMountainsRef}
+          src={`${ASSET_BASE}/alpine-mountains.webp`}
+          srcSet={`${ASSET_BASE}/alpine-mountains-mobile.webp 960w, ${ASSET_BASE}/alpine-mountains.webp 2172w`}
+          sizes="100vw"
+          alt=""
+          width={2172}
+          height={724}
+          decoding="async"
+          className="absolute bottom-0 -left-[6%] h-auto w-[112%] max-w-none origin-bottom object-contain object-bottom max-md:-left-[20%] max-md:w-[140%]"
+          style={{ opacity: 0, visibility: "hidden" }}
+        />
+
+        {/* Soft aerial mist separating distant peaks from foreground cliff */}
+        <div
+          ref={alpineMistRef}
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-white/55 via-[#dff4ff]/28 to-transparent"
+          style={{ opacity: 0, visibility: "hidden" }}
+        />
+
+        {/* 3. Foreground Cliff (bottom-left, slightly smaller, slides in grounded below tree) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={alpineCliffRef}
+          src={`${ASSET_BASE}/alpine-cliff.webp`}
+          srcSet={`${ASSET_BASE}/alpine-cliff-mobile.webp 960w, ${ASSET_BASE}/alpine-cliff.webp 2152w`}
+          sizes="(max-width: 767px) 95vw, 78vw"
+          alt=""
+          width={2152}
+          height={731}
+          decoding="async"
+          className="absolute bottom-0 -left-[16%] h-auto w-[94vw] max-w-none origin-bottom-left object-contain object-bottom max-md:-left-[14%] max-md:w-[112vw]"
+          style={{ opacity: 0, visibility: "hidden" }}
+        />
+      </div>
     </div>
   );
 }
 
 /**
- * Fixed foreground right tree — synchronized 1:1 with the left tree in
- * CinematicParallaxBackground (same anchors, same smoothScroll, same
- * cross-fade from daytime to sunset on Videos -> Websites without moving),
- * while sitting at z-20 so components passing beneath it are overlapped.
+ * Fixed foreground right tree — enters on Services -> Videos, then sweeps
+ * right -> left across the viewport during Videos -> Websites as a wipe
+ * transition revealing the Alpine world behind it.
  */
 export function ForegroundRightTree() {
   const prefersReducedMotion = useReducedMotion();
@@ -532,36 +621,51 @@ export function ForegroundRightTree() {
     hasEnteredRef.current = hasEntered;
   }, [hasEntered]);
 
-  const rightTreeSunsetRef = useRef<HTMLImageElement>(null);
   const rightTreeRef = useRef<HTMLImageElement>(null);
+  const bridgeScrimRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let destroyed = false;
     let anchors = measureAnchors(1);
     let targetScroll = getScrollMotionFrame().scroll;
     let smoothScroll = targetScroll;
-    let ptrX = 0;
     let ptrY = 0;
     let rafId = 0;
     let lastTickMs = performance.now();
 
     const applyTree = (scrollTop: number) => {
       const pSvcToVid = segment(scrollTop, anchors.services, anchors.video);
-      const pVidToProj = segment(scrollTop, anchors.video, anchors.projects);
-      const pProjToAbout = segment(
-        scrollTop,
-        anchors.projectsHoldEnd,
-        anchors.about,
+      const pVidToProj = clamp01(
+        segment(scrollTop, anchors.video, anchors.projects),
       );
+      const panT = easePan(pVidToProj);
 
-      const x = 18 * (1 - pSvcToVid) + pProjToAbout * 24 + ptrX * 3.6;
-      const y = ptrY * 2.2;
-      const transform = `translate3d(${x.toFixed(2)}%, ${y.toFixed(2)}%, 0)`;
-      const dayOpacity = pSvcToVid * (1 - pVidToProj) * (1 - pProjToAbout);
-      const sunsetOpacity = pVidToProj * (1 - pProjToAbout);
+      // Shared seamVw (116vw -> -20vw) locks tree center 1:1 with alpineWrap clipPath;
+      // vanishes cleanly once past midpoint into Websites (0.45 -> 0.72)
+      const seamVw = lerp(138, 116, pSvcToVid) - (116 - lerp(116, -20, panT));
+      const y = ptrY * 1.6;
+      const transform = `translate3d(calc(${seamVw.toFixed(2)}vw - 50%), ${y.toFixed(2)}%, 0)`;
+      const treeFadeOut =
+        pVidToProj <= 0.45
+          ? 1
+          : 1 - easePan(clamp01((pVidToProj - 0.45) / 0.27));
+      const dayOpacity = prefersReducedMotion
+        ? 0
+        : pVidToProj >= 0.75
+          ? 0
+          : pSvcToVid * treeFadeOut;
 
+      if (rightTreeRef.current) {
+        rightTreeRef.current.style.willChange =
+          pVidToProj > 0.002 && pVidToProj < 0.995 ? "transform" : "auto";
+      }
       setLayerStyle(rightTreeRef.current, dayOpacity, transform);
-      setLayerStyle(rightTreeSunsetRef.current, sunsetOpacity, transform);
+
+      // Subtle atmospheric hue bridge behind canopy edge peaking at ~425ms
+      const bridgeOp = prefersReducedMotion
+        ? 0
+        : Math.sin(pVidToProj * Math.PI) * 0.36;
+      setLayerStyle(bridgeScrimRef.current, bridgeOp);
     };
 
     const tick = (now: number) => {
@@ -606,13 +710,13 @@ export function ForegroundRightTree() {
       scheduleTick();
     });
 
-    const unsubPointer = prefersReducedMotion
-      ? () => {}
-      : pointerEngine.subscribe((frame) => {
-          ptrX = frame.nx;
-          ptrY = frame.ny;
-          scheduleTick();
-        });
+    const unsubPointer =
+      prefersReducedMotion || isLowTier
+        ? () => {}
+        : pointerEngine.subscribe((frame) => {
+            ptrY = frame.ny;
+            scheduleTick();
+          });
 
     const handleResize = () => {
       anchors = measureAnchors(getScrollMotionFrame().limit);
@@ -646,34 +750,18 @@ export function ForegroundRightTree() {
       className="pointer-events-none fixed inset-0 z-20 overflow-hidden"
       aria-hidden="true"
     >
-      {!isLowTier ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          ref={rightTreeSunsetRef}
-          src={`${ASSET_BASE}/tree-sunset.webp`}
-          srcSet={`${ASSET_BASE}/tree-sunset-mobile.webp 680w, ${ASSET_BASE}/tree-sunset.webp 1122w`}
-          sizes="(max-width: 767px) 115vw, 131vw"
-          alt=""
-          width={1122}
-          height={1402}
-          decoding="async"
-          style={{
-            opacity: 0,
-            visibility: "hidden",
-            maskImage:
-              "linear-gradient(to bottom, transparent 0%, black 14%, black 100%)",
-            WebkitMaskImage:
-              "linear-gradient(to bottom, transparent 0%, black 14%, black 100%)",
-          }}
-          className="pointer-events-none absolute -top-[140vh] -right-[84.2vw] h-[260.5vh] w-[130.3vw] max-w-none object-fill select-none max-md:-right-[95vw] max-md:w-[115vw]"
-        />
-      ) : null}
+      {/* Subtle cyan-sky tint bridging VIDEOS sky and WEBSITES mountain lighting */}
+      <div
+        ref={bridgeScrimRef}
+        className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#c7ecff]/42 via-[#dff4ff]/28 to-transparent"
+        style={{ opacity: 0, visibility: "hidden" }}
+      />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={rightTreeRef}
         src={`${ASSET_BASE}/tree.webp`}
         srcSet={`${ASSET_BASE}/tree-mobile.webp 680w, ${ASSET_BASE}/tree.webp 1122w`}
-        sizes="(max-width: 767px) 115vw, 131vw"
+        sizes="(max-width: 767px) 125vw, 138vw"
         alt=""
         width={1122}
         height={1402}
@@ -681,12 +769,8 @@ export function ForegroundRightTree() {
         style={{
           opacity: 0,
           visibility: "hidden",
-          maskImage:
-            "linear-gradient(to bottom, transparent 0%, black 14%, black 100%)",
-          WebkitMaskImage:
-            "linear-gradient(to bottom, transparent 0%, black 14%, black 100%)",
         }}
-        className="pointer-events-none absolute -top-[140vh] -right-[84.2vw] h-[260.5vh] w-[130.3vw] max-w-none object-fill select-none max-md:-right-[95vw] max-md:w-[115vw]"
+        className="pointer-events-none absolute -top-[140vh] left-0 h-[260.5vh] w-[136vw] max-w-none object-fill select-none max-md:w-[144vw]"
       />
     </div>
   );

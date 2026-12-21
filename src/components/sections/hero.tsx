@@ -71,12 +71,12 @@ function HeroIconCycle({
             width={256}
             height={256}
             decoding="async"
-            loading="eager"
+            loading={idx === 0 ? "eager" : "lazy"}
             style={{
               opacity: isActive ? 1 : 0,
               transform: isActive ? "scale(1)" : "scale(0.86)",
             }}
-            className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_6px_14px_rgba(17,17,17,0.18)] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none"
+            className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_4px_10px_rgba(18,21,26,0.12)] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none"
           />
         );
       })}
@@ -158,7 +158,7 @@ const HeroContent = memo(function HeroContent({
           </span>
         </p>
 
-        <p className="cinematic-layer cinematic-layer--copy mx-auto mt-4 max-w-[52ch] text-center font-sans text-[clamp(0.9rem,1.3vw,1.15rem)] leading-[1.55] font-medium tracking-[0.04em] text-[#111111]/80 uppercase sm:mt-[24px]">
+        <p className="cinematic-layer cinematic-layer--copy mx-auto mt-4 max-w-[52ch] text-center font-sans text-[clamp(0.9rem,1.3vw,1.12rem)] leading-[1.55] font-medium tracking-[0.04em] text-[#18202B] uppercase sm:mt-[24px]">
           <AnimatedText
             mode="mount"
             start={started}

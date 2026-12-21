@@ -16,7 +16,11 @@ import { usePerformanceTier } from "@/hooks/use-performance-tier";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useSectionEnterSound } from "@/hooks/use-section-enter-sound";
 import { getOptimizedMediaUrl } from "@/lib/cloudinary";
-import { fetchPortfolioItems, mapRowToProject } from "@/lib/portfolio-items";
+import {
+  type PortfolioItemRow,
+  fetchPortfolioItems,
+  mapRowToProject,
+} from "@/lib/portfolio-items";
 import { getScrollContainer } from "@/lib/scroll/scroll-container";
 import { lockScrollPanel, unlockScrollPanel } from "@/lib/scroll/scroll-lock";
 import { cn } from "@/lib/utils";
@@ -62,7 +66,8 @@ function buildColumns(items: GalleryItem[]): GalleryItem[][] {
   return cols.filter((col) => col.length > 0);
 }
 
-const APPLE_EASE = [0.22, 1, 0.36, 1] as const;
+const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
+const WEBSITES_CARD_STAGGER_S = 0.04;
 
 interface NaturalSize {
   width: number;
@@ -122,13 +127,11 @@ function BentoAccordionCard({
           : undefined
       }
       className={cn(
-        "group relative flex min-h-[210px] min-w-0 flex-col overflow-hidden rounded-[26px] border-[1.5px] border-[rgba(246,246,244,0.26)] p-[7px] shadow-[inset_0_2px_4px_rgba(255,255,255,0.22),inset_0_-5px_12px_rgba(0,0,0,0.55),0_22px_52px_rgba(24,6,12,0.34),0_6px_14px_rgba(24,6,12,0.18)] sm:min-h-[230px] lg:min-h-0",
-        isLowTier
-          ? "bg-[rgba(46,12,20,0.92)]"
-          : "bg-[rgba(46,12,20,0.70)] backdrop-blur-xl",
-        "transition-[flex-grow,border-color,box-shadow] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        "group relative flex min-h-[210px] min-w-0 flex-col overflow-hidden rounded-[24px] p-[4px] sm:min-h-[230px] lg:min-h-0",
+        isLowTier ? "clay-glass--lite" : "clay-glass",
+        "transition-[flex-grow,border-color,box-shadow,background-color] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         isHovered &&
-          "z-[2] border-[rgba(246,246,244,0.44)] shadow-[inset_0_2px_5px_rgba(255,255,255,0.30),inset_0_-6px_14px_rgba(0,0,0,0.62),0_28px_68px_rgba(24,6,12,0.44)]",
+          "z-[2] border-white/85 bg-[rgba(244,249,255,0.78)] shadow-[inset_0_1px_2px_rgba(255,255,255,0.85),inset_0_-6px_14px_rgba(15,23,42,0.10),0_24px_52px_rgba(15,23,42,0.20)]",
       )}
     >
       {/* Entire card is clickable: external link opens website, otherwise opens enlarged image */}
@@ -151,8 +154,8 @@ function BentoAccordionCard({
         />
       )}
 
-      {/* Native-resolution-locked image stage nested inside Clay-Glass bezel */}
-      <div className="absolute inset-[7px] flex items-center justify-center overflow-hidden rounded-[19px] bg-[#0B0C0E]">
+      {/* Native-resolution-locked image stage with thin claymorphed inner rim */}
+      <div className="absolute inset-[4px] flex items-center justify-center overflow-hidden rounded-[20px] bg-[#0B0C0E]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={getOptimizedMediaUrl(project.image, "image", 1400)}
@@ -173,24 +176,24 @@ function BentoAccordionCard({
           )}
         />
 
-        {/* Bottom dark gradient scrim + subtle top clay-glass inner rim */}
+        {/* Lighter bottom gradient scrim + subtle claymorphed inner rim */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 shadow-[inset_0_2px_4px_rgba(255,255,255,0.26),inset_0_-6px_14px_rgba(0,0,0,0.45)]"
+          className="pointer-events-none absolute inset-0 shadow-[inset_0_2px_4px_rgba(255,255,255,0.26),inset_0_-4px_10px_rgba(0,0,0,0.38)]"
           style={{
             background:
-              "linear-gradient(to top, rgba(11, 12, 14, 0.92) 0%, rgba(11, 12, 14, 0.36) 52%, rgba(255, 255, 255, 0.06) 100%)",
+              "linear-gradient(to top, rgba(11, 12, 14, 0.78) 0%, rgba(11, 12, 14, 0.28) 38%, rgba(11, 12, 14, 0) 64%)",
           }}
         />
       </div>
 
-      {/* Bottom editorial overlay — Headline + View button always clear */}
-      <div className="pointer-events-none relative z-10 mt-auto flex items-end justify-between gap-3 p-4 sm:p-5">
-        <h3 className="min-w-0 truncate font-condensed text-[clamp(1.1rem,1.6vw,1.5rem)] leading-[1.05] font-normal tracking-[-0.01em] text-[#F6F6F4] uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
+      {/* Bottom editorial overlay — Headline wraps cleanly instead of truncating */}
+      <div className="pointer-events-none relative z-10 mt-auto flex items-end justify-between gap-2.5 p-3.5 sm:p-4">
+        <h3 className="min-w-0 line-clamp-2 font-condensed text-[clamp(0.95rem,1.25vw,1.25rem)] leading-[1.06] font-normal tracking-[-0.01em] text-[#F6F6F4] uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
           {project.title}
         </h3>
 
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F6F6F4] px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.08em] text-[#111111] uppercase shadow-[0_4px_14px_rgba(0,0,0,0.35)] transition-transform duration-200 group-hover:scale-105">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#12151A] px-3 py-1 font-sans text-[10px] font-semibold tracking-[0.08em] text-[#F8FAFC] uppercase shadow-[0_4px_14px_rgba(15,23,42,0.22)] transition-[transform,background-color] duration-200 group-hover:scale-105 group-hover:bg-[#2E6F40]">
           <span>VIEW</span>
           <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
         </span>
@@ -199,10 +202,27 @@ function BentoAccordionCard({
   );
 }
 
-export function WebsitesShowcase() {
+interface WebsitesShowcaseProps {
+  initialRows?: PortfolioItemRow[];
+  serverLoaded?: boolean;
+}
+
+export function WebsitesShowcase({
+  initialRows,
+  serverLoaded = false,
+}: WebsitesShowcaseProps = {}) {
   const ref = useRef<HTMLElement>(null);
-  const [galleryItems, setGalleryItems] =
-    useState<GalleryItem[]>(defaultGallery);
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(() => {
+    if (initialRows && initialRows.length > 0) {
+      return sortLinkedFirst(initialRows.map(mapRowToProject)).map(
+        (project, idx) => ({
+          ...project,
+          number: String(idx + 1).padStart(2, "0"),
+        }),
+      );
+    }
+    return defaultGallery;
+  });
   const [revealed, setRevealed] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [lightboxProject, setLightboxProject] = useState<GalleryItem | null>(
@@ -237,7 +257,7 @@ export function WebsitesShowcase() {
           observer.disconnect();
         }
       },
-      { root: getScrollContainer(), threshold: 0.15 },
+      { root: getScrollContainer(), rootMargin: "0px 0px 120px 0px", threshold: 0.05 },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -294,6 +314,7 @@ export function WebsitesShowcase() {
   }, [lightboxProject]);
 
   useEffect(() => {
+    if (serverLoaded) return;
     let active = true;
     void fetchPortfolioItems("websites").then((rows) => {
       if (!active || rows.length === 0) return;
@@ -308,7 +329,7 @@ export function WebsitesShowcase() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [serverLoaded]);
 
   const columns = useMemo(() => buildColumns(galleryItems), [galleryItems]);
 
@@ -333,7 +354,7 @@ export function WebsitesShowcase() {
     <section
       ref={ref}
       id="projects"
-      className="section-frame section-tone-projects relative flex !h-auto !min-h-[100dvh] !max-h-none flex-col items-center justify-center overflow-x-clip px-4 pt-[max(5rem,var(--nav-safe-top))] pb-10 lg:h-[100dvh] lg:overflow-hidden"
+      className="section-frame section-tone-projects relative flex !h-auto !min-h-[100dvh] !max-h-none flex-col items-center justify-center overflow-x-clip px-4 pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] pb-10 lg:h-[100dvh] lg:overflow-hidden"
       aria-labelledby="projects-heading"
     >
       <Parallax3D
@@ -342,17 +363,19 @@ export function WebsitesShowcase() {
         className="flex w-full flex-col items-center"
       >
         <m.header
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
-          animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, x: 48 }}
+          animate={
+            revealed ? { opacity: 1, x: 0 } : { opacity: 0, x: 48 }
+          }
           transition={{
-            duration: prefersReducedMotion ? 0 : 0.8,
+            duration: prefersReducedMotion ? 0.2 : 0.45,
             ease: APPLE_EASE,
           }}
           className="mb-5 w-full text-center md:mb-6"
         >
           <h2
             id="projects-heading"
-            className="font-condensed text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.02] font-normal tracking-[-0.01em] text-[#111111] uppercase"
+            className="font-condensed text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.02] font-normal tracking-[-0.02em] text-[#12151A] uppercase"
           >
             <AnimatedText segments="WEBSITES" level="word" />
           </h2>
@@ -360,11 +383,13 @@ export function WebsitesShowcase() {
 
         {/* Rectangular Imaginary Canvas — single-viewport bento grid where cards expand/shrink on hover */}
         <m.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
-          animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, x: 56 }}
+          animate={
+            revealed ? { opacity: 1, x: 0 } : { opacity: 0, x: 56 }
+          }
           transition={{
-            duration: prefersReducedMotion ? 0 : 0.85,
-            delay: prefersReducedMotion ? 0 : 0.1,
+            duration: prefersReducedMotion ? 0.2 : 0.48,
+            delay: prefersReducedMotion ? 0 : WEBSITES_CARD_STAGGER_S,
             ease: APPLE_EASE,
           }}
           onMouseLeave={() => {

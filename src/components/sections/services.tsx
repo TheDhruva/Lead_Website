@@ -12,6 +12,7 @@ import { MEDIA_DESKTOP } from "@/constants/breakpoints";
 import { services } from "@/data";
 import { useCinematicSection } from "@/hooks/use-cinematic-section";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { usePerformanceTier } from "@/hooks/use-performance-tier";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { BLUR_PLACEHOLDER_DATA_URL } from "@/lib/media/image-placeholder";
 import { getScrollContainer } from "@/lib/scroll/scroll-container";
@@ -32,6 +33,7 @@ function ServicePanel({
   index,
   revealed,
   prefersReducedMotion,
+  isLowTier,
   onActivate,
 }: {
   service: Service;
@@ -39,6 +41,7 @@ function ServicePanel({
   index: number;
   revealed: boolean;
   prefersReducedMotion: boolean;
+  isLowTier: boolean;
   /** Fired on hover/focus/click — parent holds the canonical state. */
   onActivate: (id: string) => void;
 }) {
@@ -54,14 +57,14 @@ function ServicePanel({
       }}
       style={{ flexGrow: isActive ? 3.2 : 1 }}
       className={cn(
-        "service-acc group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[24px] border-[1.5px] border-[rgba(255,255,255,0.42)] bg-[rgba(11,12,14,0.68)] backdrop-blur-xl",
-        "shadow-[inset_0_3px_6px_rgba(255,255,255,0.34),inset_0_-6px_14px_rgba(0,0,0,0.55),0_20px_48px_rgba(11,12,14,0.28),0_6px_14px_rgba(11,12,14,0.14)]",
+        "service-acc group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[26px]",
+        isLowTier ? "clay-glass--lite" : "clay-glass",
         "transition-[flex-grow,border-color,box-shadow] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         "focus-within:ring-2 focus-within:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background-secondary)]",
-        "hover:z-[1] hover:border-[rgba(255,255,255,0.56)] hover:shadow-[inset_0_3px_7px_rgba(255,255,255,0.42),inset_0_-6px_16px_rgba(0,0,0,0.6),0_26px_60px_rgba(11,12,14,0.34)]",
-        "focus-within:z-[1] focus-within:border-[rgba(255,255,255,0.56)]",
+        "hover:z-[1] hover:border-white/80 hover:shadow-[inset_0_1px_2px_rgba(255,255,255,0.85),inset_0_-6px_14px_rgba(15,23,42,0.10),0_24px_52px_rgba(15,23,42,0.20)]",
+        "focus-within:z-[1] focus-within:border-white/80",
         isActive &&
-          "z-[1] border-[rgba(255,255,255,0.56)] shadow-[inset_0_3px_7px_rgba(255,255,255,0.42),inset_0_-6px_16px_rgba(0,0,0,0.6),0_26px_60px_rgba(11,12,14,0.34)]",
+          "z-[1] border-white/80 shadow-[inset_0_1px_2px_rgba(255,255,255,0.85),inset_0_-6px_14px_rgba(15,23,42,0.10),0_24px_52px_rgba(15,23,42,0.20)]",
       )}
     >
       {/* keyboard + touch control — focusing/selecting joins the same
@@ -115,15 +118,15 @@ function ServicePanel({
         </h3>
       </div>
 
-      {/* focal state — fixed min-width text container prevents mid-resize reflow; 160ms delayed content fade-slide */}
+      {/* focal state — responsive max-width container prevents right-card clipping */}
       <div
         className={cn(
-          "service-acc__focal relative z-10 flex h-full min-h-0 flex-col justify-end p-4 md:p-6 lg:p-7",
+          "service-acc__focal relative z-10 flex h-full min-h-0 flex-col justify-end p-5 md:p-6 lg:p-8",
           isActive ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         aria-hidden="true"
       >
-        <div className="min-w-[300px] lg:min-w-[380px]">
+        <div className="w-full max-w-[400px]">
           <h3
             className={cn(
               "max-w-[22rem] font-headline-lg text-[clamp(2.2rem,3.5vw,4rem)] leading-[0.95] font-extrabold tracking-[-0.02em] text-balance text-white transition-[opacity,transform] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
@@ -175,10 +178,12 @@ function ServicePanel({
  */
 function MobileStack({
   activeId,
+  isLowTier,
   onActiveChange,
   onExplicitChange,
 }: {
   activeId: string | null;
+  isLowTier: boolean;
   onActiveChange: (id: string | null) => void;
   onExplicitChange: (id: string | null) => void;
 }) {
@@ -242,7 +247,7 @@ function MobileStack({
   }, [onActiveChange]);
 
   return (
-    <div ref={stackRef} className="flex flex-col gap-4">
+    <div ref={stackRef} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {services.map((service) => {
         const isExpanded = activeId === service.id;
         const panelId = `service-panel-${service.id}`;
@@ -252,9 +257,10 @@ function MobileStack({
             key={service.id}
             data-service-id={service.id}
             className={cn(
-              "relative overflow-hidden rounded-[22px] border-[1.5px] border-[rgba(255,255,255,0.42)] bg-[rgba(11,12,14,0.7)] backdrop-blur-xl shadow-[inset_0_3px_6px_rgba(255,255,255,0.32),inset_0_-6px_14px_rgba(0,0,0,0.52),0_16px_38px_rgba(11,12,14,0.24)]",
+              "relative overflow-hidden rounded-[24px]",
+              isLowTier ? "clay-glass--lite" : "clay-glass",
               isExpanded &&
-                "border-[rgba(255,255,255,0.56)] shadow-[inset_0_3px_7px_rgba(255,255,255,0.4),inset_0_-6px_16px_rgba(0,0,0,0.58),0_22px_52px_rgba(11,12,14,0.32)]",
+                "border-white/80 shadow-[inset_0_1px_2px_rgba(255,255,255,0.85),inset_0_-6px_14px_rgba(15,23,42,0.10),0_22px_50px_rgba(15,23,42,0.18)]",
             )}
           >
             <button
@@ -320,15 +326,15 @@ function MobileStack({
               )}
             >
               <div className="min-h-0 overflow-hidden">
-                <div className="px-5 pt-2 pb-5">
-                  <p className="max-w-[26rem] text-[15px] leading-[1.5] font-medium text-white/85">
+                <div className="px-5 pt-3 pb-5">
+                  <p className="max-w-[26rem] font-sans text-[14.5px] leading-[1.55] font-medium text-[#18202B]">
                     {service.approach}
                   </p>
-                  <ul className="mt-4 border-t border-white/15">
+                  <ul className="mt-4 border-t border-[#12151A]/12">
                     {service.focus.map((t) => (
                       <li
                         key={t}
-                        className="border-b border-white/15 py-2 font-sans text-[11px] font-medium tracking-[0.04em] text-white/80"
+                        className="border-b border-[#12151A]/12 py-2 font-sans text-[11.5px] font-medium tracking-[0.04em] text-[#18202B]/85"
                       >
                         {t}
                       </li>
@@ -380,6 +386,8 @@ export function Services() {
   // design language across the whole tablet range.
   const isDesktopLayout = useMediaQuery(MEDIA_DESKTOP);
   const prefersReducedMotion = useReducedMotion();
+  const tier = usePerformanceTier();
+  const isLowTier = tier === "low";
   const mountedRef = useRef(false);
   // Explicit-tap hold: spy writes older than this timestamp are dropped.
   const spyHoldUntilRef = useRef(0);
@@ -411,7 +419,7 @@ export function Services() {
     <section
       ref={sectionRef}
       id="services"
-      className="section-frame section-tone-services relative !h-auto !min-h-[820px] !max-h-none overflow-hidden py-16 md:min-h-[900px] md:py-20 lg:py-24"
+      className="section-frame section-tone-services relative !h-auto !min-h-[820px] !max-h-none overflow-hidden pt-[clamp(84px,11vh,120px)] pb-16 md:min-h-[900px] md:pb-20 lg:pb-24"
       aria-labelledby="services-heading"
     >
       <Parallax3D depth={10} tilt={1.8} className="w-full">
@@ -445,6 +453,7 @@ export function Services() {
                     index={index}
                     revealed={revealed}
                     prefersReducedMotion={prefersReducedMotion}
+                    isLowTier={isLowTier}
                     isActive={activeId === service.id}
                     onActivate={setActiveId}
                   />
@@ -458,6 +467,7 @@ export function Services() {
             <div className="lg:hidden">
               <MobileStack
                 activeId={activeId}
+                isLowTier={isLowTier}
                 onActiveChange={handleSpyChange}
                 onExplicitChange={handleExplicitChange}
               />
