@@ -46,7 +46,7 @@ export function Contact() {
           observer.disconnect();
         }
       },
-      { root: getScrollContainer(), threshold: 0.15 },
+      { root: getScrollContainer(), rootMargin: "0px 0px 240px 0px", threshold: 0.02 },
     );
     observer.observe(el);
     return () => observer.disconnect();

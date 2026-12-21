@@ -257,7 +257,7 @@ export function WebsitesShowcase({
           observer.disconnect();
         }
       },
-      { root: getScrollContainer(), rootMargin: "0px 0px 120px 0px", threshold: 0.05 },
+      { root: getScrollContainer(), threshold: 0.25 },
     );
     observer.observe(el);
     return () => observer.disconnect();

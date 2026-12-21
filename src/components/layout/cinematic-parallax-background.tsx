@@ -196,13 +196,11 @@ export function CinematicParallaxBackground() {
     let destroyed = false;
     let anchors = measureAnchors(1);
     let targetScroll = getScrollMotionFrame().scroll;
-    let smoothScroll = targetScroll;
     let ptrX = 0;
     let ptrY = 0;
     let diveProgress = introRef.current.hasEntered ? 1 : 0;
     let isDiving = false;
     let rafId = 0;
-    let lastTickMs = performance.now();
 
     const applyScene = (scrollTop: number, dive: number) => {
       // Normalized progress between section anchors
@@ -356,7 +354,7 @@ export function CinematicParallaxBackground() {
       }
     };
 
-    const tick = (now: number) => {
+    const tick = () => {
       rafId = 0;
       if (destroyed) return;
 
@@ -365,34 +363,16 @@ export function CinematicParallaxBackground() {
         return;
       }
 
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTickMs) / 1000));
-      lastTickMs = now;
-      const diff = targetScroll - smoothScroll;
-      if (
-        snapScroll ||
-        getSectionChoreography().navigating ||
-        Math.abs(diff) < 0.35
-      ) {
-        smoothScroll = targetScroll;
-      } else {
-        smoothScroll += diff * (1 - Math.exp(-24 * dt));
-      }
-
-      applyScene(smoothScroll, diveProgress);
-
-      if (!snapScroll && Math.abs(targetScroll - smoothScroll) >= 0.35) {
-        rafId = requestAnimationFrame(tick);
-      }
+      applyScene(targetScroll, diveProgress);
     };
 
     const scheduleTick = () => {
       if (rafId || destroyed) return;
-      lastTickMs = performance.now();
       rafId = requestAnimationFrame(tick);
     };
 
     // Initial paint
-    applyScene(smoothScroll, diveProgress);
+    applyScene(targetScroll, diveProgress);
 
     const unsubscribeScroll = subscribeScrollMotion((next) => {
       if (prefersReducedMotion || !introRef.current.hasEntered) return;
@@ -419,8 +399,7 @@ export function CinematicParallaxBackground() {
     const handleResize = () => {
       anchors = measureAnchors(getScrollMotionFrame().limit);
       targetScroll = getScrollMotionFrame().scroll;
-      smoothScroll = targetScroll;
-      applyScene(smoothScroll, diveProgress);
+      applyScene(targetScroll, diveProgress);
     };
 
     const resizeObserver = new ResizeObserver(handleResize);
@@ -440,13 +419,13 @@ export function CinematicParallaxBackground() {
         if (destroyed || !isDiving) return;
         const rawT = Math.min(1, (now - startTime) / durationMs);
         diveProgress = 1 - Math.pow(1 - rawT, 3);
-        applyScene(smoothScroll, diveProgress);
+        applyScene(targetScroll, diveProgress);
         if (rawT < 1) {
           diveRaf = requestAnimationFrame(step);
         } else {
           isDiving = false;
           diveProgress = 1;
-          applyScene(smoothScroll, 1);
+          applyScene(targetScroll, 1);
         }
       };
       diveRaf = requestAnimationFrame(step);
@@ -461,8 +440,7 @@ export function CinematicParallaxBackground() {
         diveProgress = 1;
         anchors = measureAnchors(getScrollMotionFrame().limit);
         targetScroll = getScrollMotionFrame().scroll;
-        smoothScroll = targetScroll;
-        applyScene(smoothScroll, 1);
+        applyScene(targetScroll, 1);
       }
     }, 50);
 
@@ -663,10 +641,8 @@ export function ForegroundRightTree() {
     let destroyed = false;
     let anchors = measureAnchors(1);
     let targetScroll = getScrollMotionFrame().scroll;
-    let smoothScroll = targetScroll;
     let ptrY = 0;
     let rafId = 0;
-    let lastTickMs = performance.now();
 
     const applyTree = (scrollTop: number) => {
       const pSvcToVid = segment(scrollTop, anchors.services, anchors.video);
@@ -703,38 +679,22 @@ export function ForegroundRightTree() {
       setLayerStyle(bridgeScrimRef.current, bridgeOp);
     };
 
-    const tick = (now: number) => {
+    const tick = () => {
       rafId = 0;
       if (destroyed) return;
       if (prefersReducedMotion) {
         applyTree(0);
         return;
       }
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTickMs) / 1000));
-      lastTickMs = now;
-      const diff = targetScroll - smoothScroll;
-      if (
-        snapScroll ||
-        getSectionChoreography().navigating ||
-        Math.abs(diff) < 0.35
-      ) {
-        smoothScroll = targetScroll;
-      } else {
-        smoothScroll += diff * (1 - Math.exp(-24 * dt));
-      }
-      applyTree(smoothScroll);
-      if (!snapScroll && Math.abs(targetScroll - smoothScroll) >= 0.35) {
-        rafId = requestAnimationFrame(tick);
-      }
+      applyTree(targetScroll);
     };
 
     const scheduleTick = () => {
       if (rafId || destroyed) return;
-      lastTickMs = performance.now();
       rafId = requestAnimationFrame(tick);
     };
 
-    applyTree(smoothScroll);
+    applyTree(targetScroll);
 
     const unsub = subscribeScrollMotion((next) => {
       if (prefersReducedMotion || !hasEnteredRef.current) return;
@@ -756,8 +716,7 @@ export function ForegroundRightTree() {
     const handleResize = () => {
       anchors = measureAnchors(getScrollMotionFrame().limit);
       targetScroll = getScrollMotionFrame().scroll;
-      smoothScroll = targetScroll;
-      applyTree(smoothScroll);
+      applyTree(targetScroll);
     };
 
     const ro =

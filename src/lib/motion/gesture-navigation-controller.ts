@@ -8,7 +8,7 @@ import { isScrollPanelLocked } from "@/lib/scroll/scroll-lock";
  * lower = longer inertial glide. 11 gives an Apple/Lenis-like
  * silky deceleration across 60Hz, 120Hz ProMotion, and 144Hz.
  */
-const DAMPING = 11;
+const DAMPING = 13.5;
 const STOP_EPSILON_PX = 0.35;
 
 let bound = false;

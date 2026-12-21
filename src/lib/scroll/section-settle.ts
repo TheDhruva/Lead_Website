@@ -44,8 +44,8 @@ import { subscribeScrollMotion } from "@/lib/scroll/scroll-motion-engine";
 
 const SETTLE_IDLE_MS = 160;
 const SETTLE_DURATION_MS = 580;
-/** Settle to the nearest section boundary anywhere between two sections. */
-const SETTLE_MAX_DIST_RATIO = 0.55;
+/** Settle to the nearest section boundary only when already near it. */
+const SETTLE_MAX_DIST_RATIO = 0.22;
 /** Sub-4px drift is imperceptible — leave it alone. */
 const SETTLE_MIN_DELTA_PX = 4;
 /** Ignore deliberate micro-nudges (<24px) so manual fine-positioning sticks. */

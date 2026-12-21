@@ -66,7 +66,7 @@ export function HomePage({ initialPortfolio }: HomePageProps) {
         </a>
         <div
           id={SCROLL_CONTAINER_ID}
-          className="scroll-panel relative h-[100dvh] w-full overflow-x-clip overflow-y-auto"
+          className="scroll-panel relative h-[100dvh] w-full overflow-x-clip overflow-y-auto overscroll-y-contain"
         >
           <Navbar />
           <main id="main-content">
