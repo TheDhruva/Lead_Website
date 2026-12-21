@@ -3,7 +3,10 @@
 import { useEffect, useRef } from "react";
 
 import { SECTION_IDS } from "@/constants";
-import { usePerformanceTier } from "@/hooks/use-performance-tier";
+import {
+  useIsUltraLowEnd,
+  usePerformanceTier,
+} from "@/hooks/use-performance-tier";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { pointerEngine } from "@/lib/motion/pointer-engine";
 import { getSectionChoreography } from "@/lib/motion/section-choreography";
@@ -136,6 +139,7 @@ export function CinematicParallaxBackground() {
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
   const isLowTier = tier === "low";
+  const isUltraLow = useIsUltraLowEnd();
   const { hasEntered, departing } = useTheatreIntro();
   const introRef = useRef({ hasEntered, departing });
 
@@ -144,7 +148,7 @@ export function CinematicParallaxBackground() {
   }, [hasEntered, departing]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || isUltraLow) return;
     const urls =
       window.innerWidth < 768
         ? PRELOAD_TRANSITION_MOBILE
@@ -171,7 +175,7 @@ export function CinematicParallaxBackground() {
     }
     const timer = window.setTimeout(runPreload, 400);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [isUltraLow]);
 
   const skyRef = useRef<HTMLImageElement>(null);
   const cloudLeftRef = useRef<HTMLImageElement>(null);
@@ -184,6 +188,7 @@ export function CinematicParallaxBackground() {
   const treeLeftRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
+    if (isUltraLow) return;
     let destroyed = false;
     let anchors = measureAnchors(1);
     let targetScroll = getScrollMotionFrame().scroll;
@@ -465,7 +470,26 @@ export function CinematicParallaxBackground() {
       unsubscribePointer();
       resizeObserver.disconnect();
     };
-  }, [prefersReducedMotion, isLowTier]);
+  }, [prefersReducedMotion, isLowTier, isUltraLow]);
+
+  if (isUltraLow) {
+    return (
+      <div className="global-canvas__layers" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`${ASSET_BASE}/sky.webp`}
+          srcSet={`${ASSET_BASE}/sky-mobile.webp 960w, ${ASSET_BASE}/sky.webp 1920w`}
+          sizes="100vw"
+          alt=""
+          width={1920}
+          height={1072}
+          fetchPriority="high"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -614,6 +638,7 @@ export function ForegroundRightTree() {
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
   const isLowTier = tier === "low";
+  const isUltraLow = useIsUltraLowEnd();
   const { hasEntered } = useTheatreIntro();
   const hasEnteredRef = useRef(hasEntered);
 
@@ -625,6 +650,7 @@ export function ForegroundRightTree() {
   const bridgeScrimRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (isUltraLow) return;
     let destroyed = false;
     let anchors = measureAnchors(1);
     let targetScroll = getScrollMotionFrame().scroll;
@@ -743,7 +769,9 @@ export function ForegroundRightTree() {
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("orientationchange", handleResize);
     };
-  }, [prefersReducedMotion, isLowTier]);
+  }, [prefersReducedMotion, isLowTier, isUltraLow]);
+
+  if (isUltraLow) return null;
 
   return (
     <div
@@ -785,6 +813,7 @@ export function ForegroundRightCloud() {
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
   const isLowTier = tier === "low";
+  const isUltraLow = useIsUltraLowEnd();
   const { hasEntered, departing } = useTheatreIntro();
   const introRef = useRef({ hasEntered, departing });
 
@@ -795,6 +824,7 @@ export function ForegroundRightCloud() {
   const cloudRightRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
+    if (isUltraLow) return;
     let destroyed = false;
     let anchors = measureAnchors(1);
     let targetScroll = getScrollMotionFrame().scroll;
@@ -937,7 +967,9 @@ export function ForegroundRightCloud() {
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("orientationchange", handleResize);
     };
-  }, [prefersReducedMotion, isLowTier]);
+  }, [prefersReducedMotion, isLowTier, isUltraLow]);
+
+  if (isUltraLow) return null;
 
   return (
     <div
