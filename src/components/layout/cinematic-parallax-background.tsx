@@ -280,12 +280,6 @@ export function CinematicParallaxBackground() {
 
       // 6. Incoming WEBSITES Depth-Layered Alpine Stack (clipped to right of sweeping tree seam)
       const alpineWrap = alpineWrapRef.current;
-      const isWiping = wipeT > 0.002 && wipeT < 0.995;
-      const wc = isWiping ? "transform" : "auto";
-      if (alpineWrap) alpineWrap.style.willChange = wc;
-      if (alpineSkyRef.current) alpineSkyRef.current.style.willChange = wc;
-      if (alpineMountainsRef.current) alpineMountainsRef.current.style.willChange = wc;
-      if (alpineCliffRef.current) alpineCliffRef.current.style.willChange = wc;
       if (alpineWrap) {
         if (wipeT <= 0.002) {
           alpineWrap.style.visibility = "hidden";
@@ -678,10 +672,6 @@ export function ForegroundRightTree() {
           ? 0
           : pSvcToVid * treeFadeOut;
 
-      if (rightTreeRef.current) {
-        rightTreeRef.current.style.willChange =
-          pVidToProj > 0.002 && pVidToProj < 0.995 ? "transform" : "auto";
-      }
       setLayerStyle(rightTreeRef.current, dayOpacity, transform);
 
       // Subtle atmospheric hue bridge behind canopy edge peaking at ~425ms

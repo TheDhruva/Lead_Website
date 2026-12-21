@@ -85,8 +85,10 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
     };
 
     const onScroll = () => {
-      if (rafIdRef.current !== null) return;
-      rafIdRef.current = requestAnimationFrame(publish);
+      // Modern browsers fire `scroll` once per frame before paint;
+      // running publish() synchronously keeps fixed background layers
+      // locked to the same frame as foreground scroll instead of lagging 1 frame.
+      publish();
     };
 
     // Structural invalidation: resizes, orientation, and content
