@@ -90,7 +90,10 @@ function setLayerStyle(
 ): void {
   if (!el) return;
   el.style.opacity = String(opacity);
-  el.style.visibility = opacity <= 0.002 ? "hidden" : "visible";
+  const nextVis = opacity <= 0.002 ? "hidden" : "visible";
+  if (el.style.visibility !== nextVis) {
+    el.style.visibility = nextVis;
+  }
   if (transform !== undefined) {
     el.style.transform = transform;
   }
@@ -367,7 +370,16 @@ export function CinematicParallaxBackground() {
     };
 
     const scheduleTick = () => {
-      if (rafId || destroyed) return;
+      if (destroyed) return;
+      if (snapScroll) {
+        if (prefersReducedMotion) {
+          applyScene(0, 1);
+        } else {
+          applyScene(targetScroll, diveProgress);
+        }
+        return;
+      }
+      if (rafId) return;
       rafId = requestAnimationFrame(tick);
     };
 
@@ -690,7 +702,16 @@ export function ForegroundRightTree() {
     };
 
     const scheduleTick = () => {
-      if (rafId || destroyed) return;
+      if (destroyed) return;
+      if (snapScroll) {
+        if (prefersReducedMotion) {
+          applyTree(0);
+        } else {
+          applyTree(targetScroll);
+        }
+        return;
+      }
+      if (rafId) return;
       rafId = requestAnimationFrame(tick);
     };
 
@@ -846,7 +867,16 @@ export function ForegroundRightCloud() {
     };
 
     const scheduleTick = () => {
-      if (rafId || destroyed) return;
+      if (destroyed) return;
+      if (snapScroll) {
+        if (prefersReducedMotion) {
+          applyCloud(0, 1);
+        } else {
+          applyCloud(targetScroll, diveProgress);
+        }
+        return;
+      }
+      if (rafId) return;
       lastTickMs = performance.now();
       rafId = requestAnimationFrame(tick);
     };

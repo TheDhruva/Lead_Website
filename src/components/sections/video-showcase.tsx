@@ -346,8 +346,22 @@ export function VideoShowcase({
       return { start, span: (end - start) * 0.49 };
     };
 
+    // These anchors depend on layout, not scroll position. Keep geometry
+    // reads out of the per-frame scroll subscriber.
+    let bounds = measure();
+    const refreshBounds = () => {
+      bounds = measure();
+    };
+    const mainEl = document.getElementById("main-content");
+    let resizeObserver: ResizeObserver | null = null;
+    if (mainEl && typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(refreshBounds);
+      resizeObserver.observe(mainEl);
+    }
+    window.addEventListener("resize", refreshBounds);
+    window.addEventListener("orientationchange", refreshBounds);
+
     const unsub = subscribeScrollMotion((next) => {
-      const bounds = measure();
       if (!bounds) return;
       const raw = (next.scroll - bounds.start) / bounds.span;
       const clamped = raw < 0 ? 0 : raw > 1 ? 1 : raw;
@@ -357,7 +371,12 @@ export function VideoShowcase({
         activeRef.current.pause();
       }
     });
-    return () => unsub();
+    return () => {
+      unsub();
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", refreshBounds);
+      window.removeEventListener("orientationchange", refreshBounds);
+    };
   }, [exitProgress]);
   /**
    * Scroll-settle hold (SCROLLING_PAUSED) — ref-only, never React state.
