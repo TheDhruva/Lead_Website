@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 
 import { SECTION_IDS } from "@/constants";
+import { MEDIA_COARSE_POINTER } from "@/constants/breakpoints";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   useIsUltraLowEnd,
   usePerformanceTier,
@@ -138,7 +140,9 @@ function measureAnchors(limitFallback: number): Anchors {
 export function CinematicParallaxBackground() {
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
+  const isCoarsePointer = useMediaQuery(MEDIA_COARSE_POINTER);
   const isLowTier = tier === "low";
+  const snapScroll = isLowTier || isCoarsePointer;
   const isUltraLow = useIsUltraLowEnd();
   const { hasEntered, departing } = useTheatreIntro();
   const introRef = useRef({ hasEntered, departing });
@@ -292,10 +296,13 @@ export function CinematicParallaxBackground() {
           alpineWrap.style.clipPath = "none";
         } else {
           alpineWrap.style.visibility = "visible";
-          alpineWrap.style.opacity = "1";
-          alpineWrap.style.clipPath = prefersReducedMotion
-            ? "none"
-            : `inset(0 0 0 ${wipeLinePct.toFixed(2)}%)`;
+          alpineWrap.style.opacity = isCoarsePointer
+            ? String(incomingT)
+            : "1";
+          alpineWrap.style.clipPath =
+            prefersReducedMotion || isCoarsePointer
+              ? "none"
+              : `inset(0 0 0 ${wipeLinePct.toFixed(2)}%)`;
         }
       }
 
@@ -362,7 +369,7 @@ export function CinematicParallaxBackground() {
       lastTickMs = now;
       const diff = targetScroll - smoothScroll;
       if (
-        isLowTier ||
+        snapScroll ||
         getSectionChoreography().navigating ||
         Math.abs(diff) < 0.35
       ) {
@@ -373,7 +380,7 @@ export function CinematicParallaxBackground() {
 
       applyScene(smoothScroll, diveProgress);
 
-      if (!isLowTier && Math.abs(targetScroll - smoothScroll) >= 0.35) {
+      if (!snapScroll && Math.abs(targetScroll - smoothScroll) >= 0.35) {
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -401,7 +408,7 @@ export function CinematicParallaxBackground() {
     });
 
     const unsubscribePointer =
-      prefersReducedMotion || isLowTier
+      prefersReducedMotion || snapScroll
         ? () => {}
         : pointerEngine.subscribe((frame) => {
             ptrX = frame.nx;
@@ -470,7 +477,7 @@ export function CinematicParallaxBackground() {
       unsubscribePointer();
       resizeObserver.disconnect();
     };
-  }, [prefersReducedMotion, isLowTier, isUltraLow]);
+  }, [prefersReducedMotion, isLowTier, snapScroll, isCoarsePointer, isUltraLow]);
 
   if (isUltraLow) {
     return (
@@ -637,7 +644,9 @@ export function CinematicParallaxBackground() {
 export function ForegroundRightTree() {
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
+  const isCoarsePointer = useMediaQuery(MEDIA_COARSE_POINTER);
   const isLowTier = tier === "low";
+  const snapScroll = isLowTier || isCoarsePointer;
   const isUltraLow = useIsUltraLowEnd();
   const { hasEntered } = useTheatreIntro();
   const hasEnteredRef = useRef(hasEntered);
@@ -705,7 +714,7 @@ export function ForegroundRightTree() {
       lastTickMs = now;
       const diff = targetScroll - smoothScroll;
       if (
-        isLowTier ||
+        snapScroll ||
         getSectionChoreography().navigating ||
         Math.abs(diff) < 0.35
       ) {
@@ -714,7 +723,7 @@ export function ForegroundRightTree() {
         smoothScroll += diff * (1 - Math.exp(-24 * dt));
       }
       applyTree(smoothScroll);
-      if (!isLowTier && Math.abs(targetScroll - smoothScroll) >= 0.35) {
+      if (!snapScroll && Math.abs(targetScroll - smoothScroll) >= 0.35) {
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -737,7 +746,7 @@ export function ForegroundRightTree() {
     });
 
     const unsubPointer =
-      prefersReducedMotion || isLowTier
+      prefersReducedMotion || snapScroll
         ? () => {}
         : pointerEngine.subscribe((frame) => {
             ptrY = frame.ny;
@@ -769,7 +778,7 @@ export function ForegroundRightTree() {
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("orientationchange", handleResize);
     };
-  }, [prefersReducedMotion, isLowTier, isUltraLow]);
+  }, [prefersReducedMotion, isLowTier, snapScroll, isCoarsePointer, isUltraLow]);
 
   if (isUltraLow) return null;
 
@@ -812,7 +821,9 @@ export function ForegroundRightTree() {
 export function ForegroundRightCloud() {
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
+  const isCoarsePointer = useMediaQuery(MEDIA_COARSE_POINTER);
   const isLowTier = tier === "low";
+  const snapScroll = isLowTier || isCoarsePointer;
   const isUltraLow = useIsUltraLowEnd();
   const { hasEntered, departing } = useTheatreIntro();
   const introRef = useRef({ hasEntered, departing });
@@ -861,7 +872,7 @@ export function ForegroundRightCloud() {
       lastTickMs = now;
       const diff = targetScroll - smoothScroll;
       if (
-        isLowTier ||
+        snapScroll ||
         getSectionChoreography().navigating ||
         Math.abs(diff) < 0.35
       ) {
@@ -870,7 +881,7 @@ export function ForegroundRightCloud() {
         smoothScroll += diff * (1 - Math.exp(-24 * dt));
       }
       applyCloud(smoothScroll, diveProgress);
-      if (!isLowTier && Math.abs(targetScroll - smoothScroll) >= 0.35) {
+      if (!snapScroll && Math.abs(targetScroll - smoothScroll) >= 0.35) {
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -967,7 +978,7 @@ export function ForegroundRightCloud() {
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("orientationchange", handleResize);
     };
-  }, [prefersReducedMotion, isLowTier, isUltraLow]);
+  }, [prefersReducedMotion, isLowTier, snapScroll, isCoarsePointer, isUltraLow]);
 
   if (isUltraLow) return null;
 
