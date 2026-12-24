@@ -32,10 +32,8 @@ const PRELOAD_ASSETS_DESKTOP = [
 
 const PRELOAD_ASSETS_MOBILE = [
   "/series-reel/space-mobile.webp",
-  "/series-reel/earth-mobile.webp",
   "/series-reel/sky-mobile.webp",
   "/series-reel/cloud-mobile.webp",
-  "/series-reel/meadow-mobile.webp",
 ];
 
 function getPreloadAssets() {
@@ -292,8 +290,8 @@ export function TheatreIntro() {
             </Parallax3D>
           </div>
 
-          {/* Earth horizon wrapped in centered container so Framer transform never overrides -translate-x-1/2 */}
-          <div className="pointer-events-none absolute top-[44%] left-1/2 z-[15] w-[210%] -translate-x-1/2 sm:top-[33%] sm:w-[132%]">
+          {/* Earth horizon (desktop only — mobile uses starry night background) */}
+          <div className="pointer-events-none absolute top-[44%] left-1/2 z-[15] hidden w-[210%] -translate-x-1/2 sm:top-[33%] sm:w-[132%] lg:block">
             <Parallax3D depth={8} tilt={1.0}>
               <m.img
                 src="/series-reel/earth.webp"

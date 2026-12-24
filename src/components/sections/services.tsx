@@ -209,9 +209,9 @@ function MobileStack({
 
   useEffect(() => {
     const stack = stackRef.current;
-    const scrollContainer = getScrollContainer();
-    if (!stack || !scrollContainer) return;
+    if (!stack || typeof IntersectionObserver === "undefined") return;
 
+    const scrollContainer = getScrollContainer();
     const visibility = new Map<Element, boolean>();
     const observer = new IntersectionObserver(
       (entries, obs) => {
@@ -228,8 +228,9 @@ function MobileStack({
           (typeof obs.root === "object" && obs.root instanceof Element
             ? obs.root.getBoundingClientRect()
             : null);
-        if (!rootBounds) return;
-        const rootCenter = rootBounds.top + rootBounds.height / 2;
+        const rootCenter = rootBounds
+          ? rootBounds.top + rootBounds.height / 2
+          : window.innerHeight / 2;
         let nearestId: string | null = null;
         let nearestDistance = Number.POSITIVE_INFINITY;
 
@@ -250,8 +251,8 @@ function MobileStack({
         onActiveChange(nearestId);
       },
       {
-        root: scrollContainer,
-        rootMargin: "-35% 0px -35% 0px",
+        root: scrollContainer ?? null,
+        rootMargin: "-30% 0px -30% 0px",
         threshold: [0, 0.25, 0.5, 0.75, 1],
       },
     );

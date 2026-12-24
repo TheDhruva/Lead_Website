@@ -124,6 +124,12 @@ class PointerEngine {
 
   private ensureRunning() {
     if (!this.enabled || this.bound || this.subscribers.size === 0) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.matchMedia("(pointer: fine)").matches
+    ) {
+      return;
+    }
 
     this.bound = true;
     this.targetX = window.innerWidth / 2;

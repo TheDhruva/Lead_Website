@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { SECTION_IDS } from "@/constants";
-import { MEDIA_COARSE_POINTER } from "@/constants/breakpoints";
+import { MEDIA_COARSE_POINTER, MEDIA_DESKTOP } from "@/constants/breakpoints";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   useIsUltraLowEnd,
@@ -143,6 +143,7 @@ function measureAnchors(limitFallback: number): Anchors {
 export function CinematicParallaxBackground() {
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
+  const isDesktop = useMediaQuery(MEDIA_DESKTOP);
   const isCoarsePointer = useMediaQuery(MEDIA_COARSE_POINTER);
   const isLowTier = tier === "low";
   const snapScroll = isLowTier || isCoarsePointer;
@@ -155,7 +156,7 @@ export function CinematicParallaxBackground() {
   }, [hasEntered, departing]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || isUltraLow) return;
+    if (typeof window === "undefined" || isUltraLow || !isDesktop) return;
     const urls =
       window.innerWidth < 768
         ? PRELOAD_TRANSITION_MOBILE
@@ -198,7 +199,7 @@ export function CinematicParallaxBackground() {
   const treeLeftRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
-    if (isUltraLow) return;
+    if (isUltraLow || !isDesktop) return;
     let destroyed = false;
     let anchors = measureAnchors(1);
     let targetScroll = getScrollMotionFrame().scroll;
@@ -470,9 +471,10 @@ export function CinematicParallaxBackground() {
     snapScroll,
     isCoarsePointer,
     isUltraLow,
+    isDesktop,
   ]);
 
-  if (isUltraLow) {
+  if (isUltraLow || !isDesktop) {
     return (
       <div className="global-canvas__layers" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -487,6 +489,38 @@ export function CinematicParallaxBackground() {
           decoding="async"
           className="h-full w-full object-cover"
         />
+        {!isUltraLow && (
+          <>
+            <div className="pointer-events-none absolute inset-0 animate-cloud-wave">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`${ASSET_BASE}/cloud.webp`}
+                srcSet={`${ASSET_BASE}/cloud-mobile.webp 960w, ${ASSET_BASE}/cloud.webp 1254w`}
+                sizes="(max-width: 639px) 56vw, 52vw"
+                alt=""
+                width={1254}
+                height={1254}
+                fetchPriority="high"
+                decoding="async"
+                className="pointer-events-none absolute top-[12%] -left-[10vw] w-[clamp(160px,50vw,320px)] object-contain opacity-95"
+              />
+            </div>
+            <div className="pointer-events-none absolute inset-0 animate-cloud-wave-alt">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`${ASSET_BASE}/cloud.webp`}
+                srcSet={`${ASSET_BASE}/cloud-mobile.webp 960w, ${ASSET_BASE}/cloud.webp 1254w`}
+                sizes="(max-width: 639px) 52vw, 46vw"
+                alt=""
+                width={1254}
+                height={1254}
+                fetchPriority="high"
+                decoding="async"
+                className="pointer-events-none absolute right-[-10vw] bottom-[16%] w-[clamp(160px,48vw,300px)] object-contain opacity-95 select-none"
+              />
+            </div>
+          </>
+        )}
       </div>
     );
   }
@@ -637,6 +671,7 @@ export function CinematicParallaxBackground() {
 export function ForegroundRightTree() {
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
+  const isDesktop = useMediaQuery(MEDIA_DESKTOP);
   const isCoarsePointer = useMediaQuery(MEDIA_COARSE_POINTER);
   const isLowTier = tier === "low";
   const snapScroll = isLowTier || isCoarsePointer;
@@ -652,7 +687,7 @@ export function ForegroundRightTree() {
   const bridgeScrimRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isUltraLow) return;
+    if (isUltraLow || !isDesktop) return;
     let destroyed = false;
     let anchors = measureAnchors(1);
     let targetScroll = getScrollMotionFrame().scroll;
@@ -765,9 +800,10 @@ export function ForegroundRightTree() {
     snapScroll,
     isCoarsePointer,
     isUltraLow,
+    isDesktop,
   ]);
 
-  if (isUltraLow) return null;
+  if (isUltraLow || !isDesktop) return null;
 
   return (
     <div
@@ -808,6 +844,7 @@ export function ForegroundRightTree() {
 export function ForegroundRightCloud() {
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
+  const isDesktop = useMediaQuery(MEDIA_DESKTOP);
   const isCoarsePointer = useMediaQuery(MEDIA_COARSE_POINTER);
   const isLowTier = tier === "low";
   const snapScroll = isLowTier || isCoarsePointer;
@@ -822,7 +859,7 @@ export function ForegroundRightCloud() {
   const cloudRightRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
-    if (isUltraLow) return;
+    if (isUltraLow || !isDesktop) return;
     let destroyed = false;
     let anchors = measureAnchors(1);
     let targetScroll = getScrollMotionFrame().scroll;
@@ -980,9 +1017,10 @@ export function ForegroundRightCloud() {
     snapScroll,
     isCoarsePointer,
     isUltraLow,
+    isDesktop,
   ]);
 
-  if (isUltraLow) return null;
+  if (isUltraLow || !isDesktop) return null;
 
   return (
     <div

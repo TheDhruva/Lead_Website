@@ -368,6 +368,10 @@ export function VideoShowcase({
 
     const unsub = subscribeScrollMotion((next) => {
       if (!bounds) return;
+      if (window.innerWidth < 1024) {
+        exitProgress.set(0);
+        return;
+      }
       const raw = (next.scroll - bounds.start) / (bounds.span / 0.49);
       const clamped = raw < 0 ? 0 : raw > 1 ? 1 : raw;
       // Hold still during the 0%->28% dwell zone, then dissolve right-to-left
@@ -1107,10 +1111,10 @@ export function VideoShowcase({
       id="video"
       tabIndex={-1}
       onKeyDown={handleShowcaseKeyDown}
-      className="section-frame section-tone-videos relative min-h-[135dvh] overflow-x-clip outline-none lg:min-h-[165dvh]"
+      className="section-frame section-tone-videos relative flex min-h-[100dvh] flex-col items-center justify-center overflow-x-clip pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] pb-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] outline-none md:pb-12 lg:block lg:min-h-[165dvh] lg:p-0"
       aria-labelledby="video-heading"
     >
-      <div className="sticky top-0 flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-x-clip pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] pb-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:pb-12">
+      <div className="flex w-full flex-col items-center lg:sticky lg:top-0 lg:min-h-[100dvh] lg:justify-center lg:overflow-x-clip lg:pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] lg:pb-12 lg:pl-[max(1rem,env(safe-area-inset-left))] lg:pr-[max(1rem,env(safe-area-inset-right))]">
         <m.div
           style={
             prefersReducedMotion

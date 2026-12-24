@@ -2,6 +2,8 @@
 
 import { type RefObject, useEffect } from "react";
 
+import { MEDIA_DESKTOP } from "@/constants/breakpoints";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { usePerformanceTier } from "@/hooks/use-performance-tier";
 import {
   type CinematicSectionPreset,
@@ -15,13 +17,10 @@ export function useCinematicSection(
   ref: RefObject<HTMLElement | null>,
   preset: CinematicSectionPreset,
 ): void {
-  // One tier owns the whole capability decision (reduced-motion, coarse
-  // pointer, mobile layout, constrained memory) — same outcome as the
-  // three separate media queries, minus two subscriptions per section.
   const tier = usePerformanceTier();
-  // Design Work owns its own card-stack animation. Other sections keep
-  // native scrolling without section-level parallax or per-frame CSS writes.
-  const cinematicDisabled = preset !== "projects" || tier === "low";
+  const isDesktop = useMediaQuery(MEDIA_DESKTOP);
+  const cinematicDisabled =
+    preset !== "projects" || tier === "low" || !isDesktop;
 
   useEffect(() => {
     const el = ref.current;

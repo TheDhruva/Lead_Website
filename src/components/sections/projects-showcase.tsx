@@ -240,9 +240,9 @@ export function ProjectsShowcase({
     playRef.current = play;
   });
 
-  const enterProgress = useMotionValue(
-    prefersReducedMotion || isLowTier ? 1 : 0,
-  );
+  const disableShowcaseMotion =
+    prefersReducedMotion || isLowTier || !isDesktopLayout;
+  const enterProgress = useMotionValue(disableShowcaseMotion ? 1 : 0);
   const headingX = useTransform(enterProgress, [0, 1], [100, 0]);
   const headingOpacity = useTransform(enterProgress, [0, 0.35, 1], [0, 0.7, 1]);
   const col0X = useTransform(enterProgress, [0, 0.78, 1], [180, 0, 0]);
@@ -266,7 +266,7 @@ export function ProjectsShowcase({
   ];
 
   useEffect(() => {
-    if (prefersReducedMotion || isLowTier) {
+    if (disableShowcaseMotion) {
       enterProgress.set(1);
       return;
     }
@@ -317,7 +317,7 @@ export function ProjectsShowcase({
       window.removeEventListener("resize", refreshBounds);
       window.removeEventListener("orientationchange", refreshBounds);
     };
-  }, [enterProgress, isLowTier, prefersReducedMotion]);
+  }, [disableShowcaseMotion, enterProgress]);
 
   const handleDimensions = useCallback((id: string, size: NaturalSize) => {
     setDimensions((prev) => {
@@ -410,10 +410,10 @@ export function ProjectsShowcase({
     <section
       ref={ref}
       id="projects"
-      className="section-frame section-tone-projects relative !h-auto min-h-[125dvh] !max-h-none overflow-x-clip lg:min-h-[145dvh]"
+      className="section-frame section-tone-projects relative flex !h-auto !min-h-[100dvh] !max-h-none flex-col items-center justify-center overflow-x-clip px-4 pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] pb-10 lg:block lg:min-h-[145dvh] lg:px-0 lg:pt-0 lg:pb-0"
       aria-labelledby="projects-heading"
     >
-      <div className="sticky top-0 flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-x-clip px-4 pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] pb-10">
+      <div className="flex w-full flex-col items-center lg:sticky lg:top-0 lg:min-h-[100dvh] lg:justify-center lg:overflow-x-clip lg:px-4 lg:pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] lg:pb-10">
         <Parallax3D
           depth={10}
           tilt={1.8}
@@ -421,7 +421,7 @@ export function ProjectsShowcase({
         >
           <m.header
             style={
-              prefersReducedMotion || isLowTier
+              disableShowcaseMotion
                 ? undefined
                 : { x: headingX, opacity: headingOpacity }
             }
@@ -454,7 +454,7 @@ export function ProjectsShowcase({
                 <m.div
                   key={colIdx}
                   style={{
-                    ...(prefersReducedMotion || isLowTier ? {} : colMotion),
+                    ...(disableShowcaseMotion ? {} : colMotion),
                     ...(isDesktopLayout
                       ? {
                           flexGrow: colFlex,
