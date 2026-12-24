@@ -16,9 +16,11 @@ import { AnimatedText } from "@/components/motion/animated-text";
 import { Parallax3D } from "@/components/motion/parallax-3d";
 import { Container } from "@/components/ui/container";
 import { VIDEO_PLAYBACK_VOLUME } from "@/constants/audio";
+import { MEDIA_DESKTOP } from "@/constants/breakpoints";
 import { videoItems as defaultVideoItems } from "@/data";
 import { useCanPointerReact } from "@/hooks/use-can-pointer-react";
 import { useCinematicSection } from "@/hooks/use-cinematic-section";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   type PerformanceTier,
   usePerformanceTier,
@@ -128,8 +130,10 @@ function FilmstripDock({
   onSelect: (id: string) => void;
   onHoverItem?: (id: string) => void;
 }) {
-  const dockBlur =
-    tier === "high"
+  const isDesktopDock = useMediaQuery(MEDIA_DESKTOP);
+  const dockBlur = !isDesktopDock
+    ? undefined
+    : tier === "high"
       ? "blur(16px)"
       : tier === "balanced"
         ? "blur(8px)"
@@ -278,6 +282,7 @@ export function VideoShowcase({
   const sourcesLoadedRef = useRef<string | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
+  const isDesktopLayout = useMediaQuery(MEDIA_DESKTOP);
   const { play, setVideoAudioActive } = useAudio();
 
   const [items, setItems] = useState<VideoItem[]>(() =>
@@ -1098,8 +1103,9 @@ export function VideoShowcase({
     [filteredItems, current.id, goTo],
   );
 
-  const pillBlur =
-    tier === "high"
+  const pillBlur = !isDesktopLayout
+    ? undefined
+    : tier === "high"
       ? "blur(10px)"
       : tier === "balanced"
         ? "blur(8px)"
@@ -1232,7 +1238,7 @@ export function VideoShowcase({
                               aria-label={
                                 isMuted ? "Unmute video" : "Mute video"
                               }
-                              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.48)] bg-[rgba(17,17,17,0.45)] backdrop-blur-md text-white shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_6px_rgba(0,0,0,0.55),0_6px_16px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-200 hover:bg-[rgba(17,17,17,0.62)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:h-9 md:w-9"
+                              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.48)] bg-[rgba(17,17,17,0.45)] lg:backdrop-blur-md text-white shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_6px_rgba(0,0,0,0.55),0_6px_16px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-200 hover:bg-[rgba(17,17,17,0.62)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:h-9 md:w-9"
                             >
                               {isMuted ? (
                                 <VolumeX className="h-4 w-4 md:h-3.5 md:w-3.5" />
@@ -1248,7 +1254,7 @@ export function VideoShowcase({
                                   ? "Exit fullscreen"
                                   : "Enter fullscreen"
                               }
-                              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.48)] bg-[rgba(17,17,17,0.45)] backdrop-blur-md text-white shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_6px_rgba(0,0,0,0.55),0_6px_16px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-200 hover:bg-[rgba(17,17,17,0.62)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:h-9 md:w-9"
+                              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.48)] bg-[rgba(17,17,17,0.45)] lg:backdrop-blur-md text-white shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_6px_rgba(0,0,0,0.55),0_6px_16px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-200 hover:bg-[rgba(17,17,17,0.62)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:h-9 md:w-9"
                             >
                               {isFullscreen ? (
                                 <Minimize className="h-4 w-4 md:h-3.5 md:w-3.5" />
@@ -1294,7 +1300,7 @@ export function VideoShowcase({
                         <span className="flex flex-col items-center gap-2">
                           <span
                             className={cn(
-                              "inline-flex h-[60px] w-[60px] items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.52)] bg-[rgba(17,17,17,0.48)] backdrop-blur-md text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.34),inset_0_-4px_10px_rgba(0,0,0,0.55),0_12px_28px_rgba(0,0,0,0.35)] transition-[background-color,opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:scale-100 motion-reduce:transition-none md:h-[72px] md:w-[72px]",
+                              "inline-flex h-[60px] w-[60px] items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.52)] bg-[rgba(17,17,17,0.48)] lg:backdrop-blur-md text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.34),inset_0_-4px_10px_rgba(0,0,0,0.55),0_12px_28px_rgba(0,0,0,0.35)] transition-[background-color,opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:scale-100 motion-reduce:transition-none md:h-[72px] md:w-[72px]",
                               isPlaying
                                 ? "scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100"
                                 : "scale-100",

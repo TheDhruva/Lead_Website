@@ -118,7 +118,7 @@ export function ChipGroup({
                 compact ? "" : "py-[7px]",
                 selected
                   ? "border-[#12151A] bg-[#12151A] font-semibold text-[#F8FAFC] shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_4px_12px_rgba(15,23,42,0.2)]"
-                  : "border-[rgba(255,255,255,0.55)] bg-[rgba(244,249,255,0.58)] backdrop-blur-sm font-medium text-[#18202B] shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_2px_8px_rgba(15,23,42,0.08)] hover:border-[#2E6F40]/45 hover:bg-white/80 hover:text-[#12151A]",
+                  : "border-[rgba(255,255,255,0.55)] bg-[rgba(244,249,255,0.58)] lg:backdrop-blur-sm font-medium text-[#18202B] shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_2px_8px_rgba(15,23,42,0.08)] hover:border-[#2E6F40]/45 hover:bg-white/80 hover:text-[#12151A]",
               )}
             >
               {option}

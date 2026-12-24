@@ -127,6 +127,10 @@ export function startSectionSettle(): () => void {
       return;
     }
     const isDesktop = window.matchMedia(MEDIA_DESKTOP).matches;
+    if (!isDesktop || !window.matchMedia("(pointer: fine)").matches) {
+      gestureTracking = false;
+      return;
+    }
     // Navbar/CTA/hash navigation owns the scroll position while set —
     // never second-guess an in-flight programmatic travel.
     if (getSectionChoreography().navigating) {

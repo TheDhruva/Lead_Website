@@ -198,7 +198,7 @@ const HeroContent = memo(function HeroContent({
             <Button
               size="lg"
               sfx
-              className="h-auto min-h-[50px] w-full max-w-[270px] rounded-full !border-[1.5px] !border-[rgba(255,255,255,0.32)] !bg-gradient-to-b !from-[#2C2C32]/95 !to-[#0D0D10]/95 backdrop-blur-md px-[28px] py-[14px] text-[12.5px] font-semibold tracking-[0.08em] !text-[#F6F6F4] uppercase shadow-[inset_0_2px_4px_rgba(255,255,255,0.34),inset_0_-4px_8px_rgba(0,0,0,0.68),0_12px_28px_rgba(17,17,17,0.26),0_3px_8px_rgba(17,17,17,0.14)] hover:!from-[#35353C]/95 hover:!to-[#121216]/95 sm:w-auto sm:max-w-none sm:px-[34px] sm:py-[16px] sm:text-[13px]"
+              className="h-auto min-h-[50px] w-full max-w-[270px] rounded-full !border-[1.5px] !border-[rgba(255,255,255,0.32)] !bg-gradient-to-b !from-[#2C2C32]/95 !to-[#0D0D10]/95 lg:backdrop-blur-md px-[28px] py-[14px] text-[12.5px] font-semibold tracking-[0.08em] !text-[#F6F6F4] uppercase shadow-[inset_0_2px_4px_rgba(255,255,255,0.34),inset_0_-4px_8px_rgba(0,0,0,0.68),0_12px_28px_rgba(17,17,17,0.26),0_3px_8px_rgba(17,17,17,0.14)] hover:!from-[#35353C]/95 hover:!to-[#121216]/95 sm:w-auto sm:max-w-none sm:px-[34px] sm:py-[16px] sm:text-[13px]"
               onClick={() => scrollTo("#contact")}
             >
               I&apos;M READY TO GROW
@@ -207,7 +207,7 @@ const HeroContent = memo(function HeroContent({
               size="lg"
               variant="ghost"
               sfx
-              className="h-auto min-h-[50px] w-full max-w-[270px] rounded-full border-[1.5px] border-[rgba(255,255,255,0.75)] bg-[rgba(255,255,255,0.42)] backdrop-blur-md px-[28px] py-[14px] text-[12.5px] font-semibold tracking-[0.08em] text-[#111111] uppercase shadow-[inset_0_2px_4px_rgba(255,255,255,0.9),inset_0_-4px_8px_rgba(17,17,17,0.10),0_12px_28px_rgba(17,17,17,0.10),0_3px_8px_rgba(17,17,17,0.06)] hover:border-white hover:bg-[rgba(255,255,255,0.58)] sm:w-auto sm:max-w-none sm:px-[34px] sm:py-[16px] sm:text-[13px]"
+              className="h-auto min-h-[50px] w-full max-w-[270px] rounded-full border-[1.5px] border-[rgba(255,255,255,0.75)] bg-[rgba(255,255,255,0.42)] lg:backdrop-blur-md px-[28px] py-[14px] text-[12.5px] font-semibold tracking-[0.08em] text-[#111111] uppercase shadow-[inset_0_2px_4px_rgba(255,255,255,0.9),inset_0_-4px_8px_rgba(17,17,17,0.10),0_12px_28px_rgba(17,17,17,0.10),0_3px_8px_rgba(17,17,17,0.06)] hover:border-white hover:bg-[rgba(255,255,255,0.58)] sm:w-auto sm:max-w-none sm:px-[34px] sm:py-[16px] sm:text-[13px]"
               onClick={() => scrollTo("#projects")}
             >
               VIEW WORK
@@ -262,7 +262,9 @@ export function Hero() {
     window.addEventListener("orientationchange", measure);
 
     const updateScrollMotion = (scrollTop: number) => {
-      if (prefersReducedMotion || !started) return;
+      if (prefersReducedMotion || !started || window.innerWidth < 1024) {
+        return;
+      }
       const raw =
         (scrollTop - cachedWorkTop) / Math.max(1, cachedSvcTop - cachedWorkTop);
       const c = raw < 0 ? 0 : raw > 1 ? 1 : raw;

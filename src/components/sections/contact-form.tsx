@@ -215,7 +215,7 @@ export function ContactForm() {
           <button
             type="button"
             onClick={handleSendAnother}
-            className="mt-7 inline-flex h-10 w-fit cursor-pointer items-center justify-center rounded-full border border-[rgba(255,255,255,0.85)] bg-[rgba(255,255,255,0.72)] backdrop-blur-md px-5 font-sans text-xs font-semibold tracking-[0.06em] text-[#111111] uppercase shadow-[inset_0_2px_3px_rgba(255,255,255,0.95),0_8px_20px_rgba(17,17,17,0.12)] transition-[background-color,box-shadow] hover:bg-white"
+            className="mt-7 inline-flex h-10 w-fit cursor-pointer items-center justify-center rounded-full border border-[rgba(255,255,255,0.85)] bg-[rgba(255,255,255,0.72)] lg:backdrop-blur-md px-5 font-sans text-xs font-semibold tracking-[0.06em] text-[#111111] uppercase shadow-[inset_0_2px_3px_rgba(255,255,255,0.95),0_8px_20px_rgba(17,17,17,0.12)] transition-[background-color,box-shadow] hover:bg-white"
           >
             Send another message
           </button>

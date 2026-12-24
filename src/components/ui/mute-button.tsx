@@ -3,6 +3,8 @@
 import { AnimatePresence, m } from "framer-motion";
 import { Volume2, VolumeX } from "lucide-react";
 
+import { MEDIA_DESKTOP } from "@/constants/breakpoints";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { usePerformanceTier } from "@/hooks/use-performance-tier";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
@@ -19,9 +21,11 @@ export function MuteButton({ className, tone = "light" }: MuteButtonProps) {
   const isDark = tone === "dark";
   const prefersReducedMotion = useReducedMotion();
   const tier = usePerformanceTier();
+  const isDesktop = useMediaQuery(MEDIA_DESKTOP);
   const { muted, toggleMute, play, unlockAudio, unlocked } = useAudio();
-  const glassBlur =
-    tier === "high"
+  const glassBlur = !isDesktop
+    ? undefined
+    : tier === "high"
       ? "blur(14px) saturate(160%)"
       : tier === "balanced"
         ? "blur(8px)"

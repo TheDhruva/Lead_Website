@@ -491,7 +491,7 @@ export function CinematicParallaxBackground() {
         />
         {!isUltraLow && (
           <>
-            <div className="pointer-events-none absolute inset-0 animate-cloud-wave">
+            <div className="pointer-events-none absolute inset-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`${ASSET_BASE}/cloud.webp`}
@@ -505,7 +505,7 @@ export function CinematicParallaxBackground() {
                 className="pointer-events-none absolute top-[12%] -left-[10vw] w-[clamp(160px,50vw,320px)] object-contain opacity-95"
               />
             </div>
-            <div className="pointer-events-none absolute inset-0 animate-cloud-wave-alt">
+            <div className="pointer-events-none absolute inset-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`${ASSET_BASE}/cloud.webp`}

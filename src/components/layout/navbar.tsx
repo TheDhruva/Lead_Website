@@ -8,7 +8,9 @@ import { createPortal } from "react-dom";
 
 import { MuteButton } from "@/components/ui/mute-button";
 import { NAV_ITEMS, SECTION_IDS, SECTION_ORDER } from "@/constants";
+import { MEDIA_DESKTOP } from "@/constants/breakpoints";
 import { useActiveSection } from "@/hooks/use-active-section";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNavMetrics } from "@/hooks/use-nav-metrics";
 import { usePerformanceTier } from "@/hooks/use-performance-tier";
 import { useSfxHandlers } from "@/hooks/use-sfx-handlers";
@@ -36,8 +38,10 @@ export function Navbar() {
   const { displayId, scrollToSection } = useActiveSection(SECTION_LIST);
   const { play, onClick } = useSfxHandlers();
   const tier = usePerformanceTier();
-  const navBlur =
-    tier === "high"
+  const isDesktop = useMediaQuery(MEDIA_DESKTOP);
+  const navBlur = !isDesktop
+    ? undefined
+    : tier === "high"
       ? "blur(20px) saturate(160%)"
       : tier === "balanced"
         ? "blur(8px)"
