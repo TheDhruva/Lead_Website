@@ -331,10 +331,15 @@ export function VideoShowcase({
   const isPlayingRef = useRef(false);
   const reducedMotionRef = useRef(false);
 
-  // Outgoing VIDEOS exit (0ms-420ms ahead of tree wipe): push left -55px & fade 1 -> 0
+  // Outgoing VIDEOS exit (0ms-420ms ahead of tree wipe): push left -55px & soft-dissolve right-to-left
   const exitProgress = useMotionValue(0);
   const exitX = useTransform(exitProgress, [0, 1], [0, -55]);
-  const exitOpacity = useTransform(exitProgress, [0, 1], [1, 0]);
+  const exitOpacity = useTransform(exitProgress, [0, 0.7, 1], [1, 0.92, 0]);
+  const exitMask = useTransform(exitProgress, (p) => {
+    const edge = 134 - p * 134;
+    const solid = edge - 34;
+    return `linear-gradient(to right, rgba(0, 0, 0, 1) ${solid.toFixed(1)}%, rgba(0, 0, 0, 0) ${edge.toFixed(1)}%)`;
+  });
 
   useEffect(() => {
     const measure = () => {
@@ -363,11 +368,14 @@ export function VideoShowcase({
 
     const unsub = subscribeScrollMotion((next) => {
       if (!bounds) return;
-      const raw = (next.scroll - bounds.start) / bounds.span;
+      const raw = (next.scroll - bounds.start) / (bounds.span / 0.49);
       const clamped = raw < 0 ? 0 : raw > 1 ? 1 : raw;
-      const eased = 1 - Math.pow(1 - clamped, 4);
+      // Hold still during the 0%->28% dwell zone, then dissolve right-to-left
+      const shifted =
+        clamped <= 0.28 ? 0 : Math.min(1, (clamped - 0.28) / 0.44);
+      const eased = 1 - Math.pow(1 - shifted, 3);
       exitProgress.set(eased);
-      if (clamped > 0.02 && activeRef.current && !activeRef.current.paused) {
+      if (shifted > 0.02 && activeRef.current && !activeRef.current.paused) {
         activeRef.current.pause();
       }
     });
@@ -1099,270 +1107,279 @@ export function VideoShowcase({
       id="video"
       tabIndex={-1}
       onKeyDown={handleShowcaseKeyDown}
-      className="section-frame section-tone-videos relative flex min-h-[100dvh] flex-col items-center justify-center overflow-x-clip pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] pb-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] outline-none md:pb-12"
+      className="section-frame section-tone-videos relative min-h-[135dvh] overflow-x-clip outline-none lg:min-h-[165dvh]"
       aria-labelledby="video-heading"
     >
-      <m.div
-        style={
-          prefersReducedMotion
-            ? { opacity: exitOpacity }
-            : { x: exitX, opacity: exitOpacity }
-        }
-        className="w-full will-change-transform"
-      >
-        <Parallax3D depth={10} tilt={1.8} className="w-full">
-          <Container className="relative z-10 w-full max-w-none">
-            {/* ── compact editorial heading ── */}
-            <div className="cinematic-layer cinematic-layer--header mb-3 md:mb-5">
-              <m.div
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-                animate={enteredOnce ? { opacity: 1, y: 0 } : {}}
-                transition={{
-                  duration: 0.7,
-                  ease: [0.32, 0.72, 0, 1],
-                }}
-              >
-                <h2
-                  id="video-heading"
-                  className="text-center font-condensed text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.02] font-normal tracking-[-0.01em] text-foreground uppercase"
-                >
-                  <AnimatedText segments="VIDEOS" level="word" />
-                </h2>
-              </m.div>
-            </div>
-
-            {/* ── centered morphing cinema frame + category pills + bottom filmstrip dock ── */}
-            <div className="cinematic-layer cinematic-layer--media flex flex-col items-center">
-              <m.div
-                initial={
-                  prefersReducedMotion
-                    ? false
-                    : { opacity: 0, scale: 0.94, y: 24 }
+      <div className="sticky top-0 flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-x-clip pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] pb-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:pb-12">
+        <m.div
+          style={
+            prefersReducedMotion
+              ? { opacity: exitOpacity }
+              : {
+                  x: exitX,
+                  opacity: exitOpacity,
+                  maskImage: exitMask,
+                  WebkitMaskImage: exitMask,
                 }
-                animate={enteredOnce ? { opacity: 1, scale: 1, y: 0 } : {}}
-                transition={{
-                  duration: 0.85,
-                  ease: [0.32, 0.72, 0, 1],
-                }}
-                className="mx-auto flex w-full justify-center"
-              >
-                <div
-                  ref={playerWrapRef}
-                  className={cn(
-                    "relative rounded-[24px] p-[4px]",
-                    tier === "low" ? "clay-glass--lite" : "clay-glass",
-                    "transition-[width] duration-[550ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-                    current.aspect === "portrait"
-                      ? "w-[min(84vw,calc(min(54vh,500px)*9/16))]"
-                      : "w-[min(92vw,calc(min(48vh,450px)*16/9))]",
-                  )}
+          }
+          className="w-full"
+        >
+          <Parallax3D depth={10} tilt={1.8} className="w-full">
+            <Container className="relative z-10 w-full max-w-none">
+              {/* ── compact editorial heading ── */}
+              <div className="cinematic-layer cinematic-layer--header mb-3 md:mb-5">
+                <m.div
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+                  animate={enteredOnce ? { opacity: 1, y: 0 } : {}}
+                  transition={{
+                    duration: 0.7,
+                    ease: [0.32, 0.72, 0, 1],
+                  }}
                 >
-                  <div
-                    ref={frameRef}
-                    className={cn(
-                      "relative w-full overflow-hidden rounded-[20px] bg-black shadow-[inset_0_2px_4px_rgba(255,255,255,0.24),inset_0_-4px_10px_rgba(0,0,0,0.42)] transition-[aspect-ratio] duration-[550ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-                      current.aspect === "portrait"
-                        ? "aspect-[9/16]"
-                        : "aspect-video",
-                    )}
+                  <h2
+                    id="video-heading"
+                    className="text-center font-condensed text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.02] font-normal tracking-[-0.01em] text-foreground uppercase"
                   >
-                    {/* poster bridge — keyed so each film resolves its own frame */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      key={`poster-${current.id}`}
-                      src={current.poster}
-                      alt=""
-                      aria-hidden
-                      loading="eager"
-                      decoding="async"
-                      className={cn(
-                        "absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ease-out motion-reduce:transition-none",
-                        showPoster ? "opacity-100" : "opacity-0",
-                      )}
-                    />
-                    <video
-                      ref={activeRef}
-                      className="absolute inset-0 h-full w-full bg-transparent object-contain"
-                      poster={current.poster}
-                      // Effective mute: global preference OR per-video intent.
-                      // React applies this on prop change; imperative paths
-                      // above enforce it synchronously between renders.
-                      muted={isMuted}
-                      playsInline
-                      disablePictureInPicture
-                      // "auto" once initialized: the early-init observer above
-                      // arms this off-screen, so first video bytes arrive before
-                      // entry instead of on the visible frame (same pattern the
-                      // two-window next-video preload already uses).
-                      preload={initialized ? "metadata" : "none"}
-                      aria-label={`${current.title}. ${current.meta}`}
-                    />
-
-                    {/* restrained metadata gradient — legibility only */}
-                    <div
-                      aria-hidden
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
-                    />
-
-                    {/* bottom controls */}
-                    <div className="absolute inset-x-0 bottom-0 z-10">
-                      <div className="flex items-end justify-end gap-4 p-4 md:p-5">
-                        <div className="flex shrink-0 items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={toggleMute}
-                            aria-label={isMuted ? "Unmute video" : "Mute video"}
-                            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.48)] bg-[rgba(17,17,17,0.45)] backdrop-blur-md text-white shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_6px_rgba(0,0,0,0.55),0_6px_16px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-200 hover:bg-[rgba(17,17,17,0.62)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:h-9 md:w-9"
-                          >
-                            {isMuted ? (
-                              <VolumeX className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                            ) : (
-                              <Volume2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={toggleFullscreen}
-                            aria-label={
-                              isFullscreen
-                                ? "Exit fullscreen"
-                                : "Enter fullscreen"
-                            }
-                            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.48)] bg-[rgba(17,17,17,0.45)] backdrop-blur-md text-white shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_6px_rgba(0,0,0,0.55),0_6px_16px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-200 hover:bg-[rgba(17,17,17,0.62)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:h-9 md:w-9"
-                          >
-                            {isFullscreen ? (
-                              <Minimize className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                            ) : (
-                              <Maximize className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                      {/* monochrome #F6F6F4 progress bar */}
-                      <div
-                        ref={progressRef}
-                        aria-hidden="true"
-                        className="pointer-events-none relative h-[2px] w-full bg-white/20"
-                        style={{ ["--progress" as string]: "0" }}
-                      >
-                        <div
-                          className="absolute inset-y-0 left-0 w-full origin-left bg-[#F6F6F4]"
-                          style={{
-                            transform: "scaleX(var(--progress, 0))",
-                            transformOrigin: "left center",
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* cinematic play / pause — restrained circle, never huge.
-                    Idle: play is discoverable. Playing: the frame stays
-                    clean, pause reveals on hover/focus. */}
-                    <button
-                      type="button"
-                      onClick={togglePlay}
-                      aria-label={
-                        isPlaying
-                          ? `Pause ${current.title}`
-                          : `Play ${current.title}`
-                      }
-                      className={cn(
-                        "group absolute inset-0 z-[1] grid place-items-center transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60",
-                        isPlaying ? "bg-transparent" : "bg-black/20",
-                      )}
-                    >
-                      <span className="flex flex-col items-center gap-2">
-                        <span
-                          className={cn(
-                            "inline-flex h-[60px] w-[60px] items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.52)] bg-[rgba(17,17,17,0.48)] backdrop-blur-md text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.34),inset_0_-4px_10px_rgba(0,0,0,0.55),0_12px_28px_rgba(0,0,0,0.35)] transition-[background-color,opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:scale-100 motion-reduce:transition-none md:h-[72px] md:w-[72px]",
-                            isPlaying
-                              ? "scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100"
-                              : "scale-100",
-                          )}
-                        >
-                          {isPlaying ? (
-                            <Pause className="h-5 w-5 md:h-6 md:w-6" />
-                          ) : (
-                            <Play className="h-5 w-5 translate-x-px md:h-6 md:w-6" />
-                          )}
-                        </span>
-                        {!isPlaying ? (
-                          <span className="font-sans text-[10px] font-semibold tracking-[0.24em] text-white/0 transition-colors duration-300 group-hover:text-white/85 group-focus-visible:text-white/85 motion-reduce:transition-none">
-                            PLAY FILM
-                          </span>
-                        ) : null}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </m.div>
-
-              {/* ── category filter pills ── */}
-              <div
-                role="tablist"
-                aria-label="Filter videos by category"
-                className="mx-auto mt-[10px] flex w-full max-w-[96vw] flex-nowrap items-center justify-center gap-1 md:mt-[14px] md:max-w-[min(92vw,760px)] md:flex-wrap md:gap-[8px]"
-              >
-                {VIDEO_CATEGORIES.map((category) => {
-                  const isSelected = activeCategory === category;
-                  return (
-                    <button
-                      key={category}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      onClick={() => handleSelectCategory(category)}
-                      style={
-                        isSelected || !pillBlur
-                          ? undefined
-                          : {
-                              WebkitBackdropFilter: pillBlur,
-                              backdropFilter: pillBlur,
-                            }
-                      }
-                      className={cn(
-                        "inline-flex min-h-[32px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-2 py-1 font-sans text-[8.5px] font-semibold tracking-[0.01em] uppercase transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12151A] sm:min-h-[36px] sm:px-3 sm:text-[10px] sm:tracking-[0.04em] md:px-[14px] md:py-[6px] md:text-[11px] md:tracking-[0.06em]",
-                        isSelected
-                          ? "bg-[#12151A] text-[#F8FAFC]"
-                          : tier === "low"
-                            ? "clay-glass--lite text-[#18202B] hover:bg-white"
-                            : "clay-glass text-[#18202B] hover:bg-white/80",
-                      )}
-                    >
-                      {category}
-                    </button>
-                  );
-                })}
+                    <AnimatedText segments="VIDEOS" level="word" />
+                  </h2>
+                </m.div>
               </div>
 
-              {/* ── bottom filmstrip selector dock ── */}
-              <FilmstripDock
-                items={filteredItems}
-                allItems={items}
-                activeId={current.id}
-                entered={enteredOnce}
-                reduceMotion={prefersReducedMotion}
-                tier={tier}
-                onSelect={goTo}
-                onHoverItem={handleHoverItem}
+              {/* ── centered morphing cinema frame + category pills + bottom filmstrip dock ── */}
+              <div className="cinematic-layer cinematic-layer--media flex flex-col items-center">
+                <m.div
+                  initial={
+                    prefersReducedMotion
+                      ? false
+                      : { opacity: 0, scale: 0.94, y: 24 }
+                  }
+                  animate={enteredOnce ? { opacity: 1, scale: 1, y: 0 } : {}}
+                  transition={{
+                    duration: 0.85,
+                    ease: [0.32, 0.72, 0, 1],
+                  }}
+                  className="mx-auto flex w-full justify-center"
+                >
+                  <div
+                    ref={playerWrapRef}
+                    className={cn(
+                      "relative rounded-[24px] p-[4px]",
+                      tier === "low" ? "clay-glass--lite" : "clay-glass",
+                      "transition-[width] duration-[550ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                      current.aspect === "portrait"
+                        ? "w-[min(84vw,calc(min(54vh,500px)*9/16))]"
+                        : "w-[min(92vw,calc(min(48vh,450px)*16/9))]",
+                    )}
+                  >
+                    <div
+                      ref={frameRef}
+                      className={cn(
+                        "relative w-full overflow-hidden rounded-[20px] bg-black shadow-[inset_0_2px_4px_rgba(255,255,255,0.24),inset_0_-4px_10px_rgba(0,0,0,0.42)] transition-[aspect-ratio] duration-[550ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                        current.aspect === "portrait"
+                          ? "aspect-[9/16]"
+                          : "aspect-video",
+                      )}
+                    >
+                      {/* poster bridge — keyed so each film resolves its own frame */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        key={`poster-${current.id}`}
+                        src={current.poster}
+                        alt=""
+                        aria-hidden
+                        loading="eager"
+                        decoding="async"
+                        className={cn(
+                          "absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ease-out motion-reduce:transition-none",
+                          showPoster ? "opacity-100" : "opacity-0",
+                        )}
+                      />
+                      <video
+                        ref={activeRef}
+                        className="absolute inset-0 h-full w-full bg-transparent object-contain"
+                        poster={current.poster}
+                        // Effective mute: global preference OR per-video intent.
+                        // React applies this on prop change; imperative paths
+                        // above enforce it synchronously between renders.
+                        muted={isMuted}
+                        playsInline
+                        disablePictureInPicture
+                        // "auto" once initialized: the early-init observer above
+                        // arms this off-screen, so first video bytes arrive before
+                        // entry instead of on the visible frame (same pattern the
+                        // two-window next-video preload already uses).
+                        preload={initialized ? "metadata" : "none"}
+                        aria-label={`${current.title}. ${current.meta}`}
+                      />
+
+                      {/* restrained metadata gradient — legibility only */}
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+                      />
+
+                      {/* bottom controls */}
+                      <div className="absolute inset-x-0 bottom-0 z-10">
+                        <div className="flex items-end justify-end gap-4 p-4 md:p-5">
+                          <div className="flex shrink-0 items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={toggleMute}
+                              aria-label={
+                                isMuted ? "Unmute video" : "Mute video"
+                              }
+                              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.48)] bg-[rgba(17,17,17,0.45)] backdrop-blur-md text-white shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_6px_rgba(0,0,0,0.55),0_6px_16px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-200 hover:bg-[rgba(17,17,17,0.62)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:h-9 md:w-9"
+                            >
+                              {isMuted ? (
+                                <VolumeX className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                              ) : (
+                                <Volume2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={toggleFullscreen}
+                              aria-label={
+                                isFullscreen
+                                  ? "Exit fullscreen"
+                                  : "Enter fullscreen"
+                              }
+                              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.48)] bg-[rgba(17,17,17,0.45)] backdrop-blur-md text-white shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_6px_rgba(0,0,0,0.55),0_6px_16px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-200 hover:bg-[rgba(17,17,17,0.62)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:h-9 md:w-9"
+                            >
+                              {isFullscreen ? (
+                                <Minimize className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                              ) : (
+                                <Maximize className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                        {/* monochrome #F6F6F4 progress bar */}
+                        <div
+                          ref={progressRef}
+                          aria-hidden="true"
+                          className="pointer-events-none relative h-[2px] w-full bg-white/20"
+                          style={{ ["--progress" as string]: "0" }}
+                        >
+                          <div
+                            className="absolute inset-y-0 left-0 w-full origin-left bg-[#F6F6F4]"
+                            style={{
+                              transform: "scaleX(var(--progress, 0))",
+                              transformOrigin: "left center",
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* cinematic play / pause — restrained circle, never huge.
+                    Idle: play is discoverable. Playing: the frame stays
+                    clean, pause reveals on hover/focus. */}
+                      <button
+                        type="button"
+                        onClick={togglePlay}
+                        aria-label={
+                          isPlaying
+                            ? `Pause ${current.title}`
+                            : `Play ${current.title}`
+                        }
+                        className={cn(
+                          "group absolute inset-0 z-[1] grid place-items-center transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60",
+                          isPlaying ? "bg-transparent" : "bg-black/20",
+                        )}
+                      >
+                        <span className="flex flex-col items-center gap-2">
+                          <span
+                            className={cn(
+                              "inline-flex h-[60px] w-[60px] items-center justify-center rounded-full border-[1.5px] border-[rgba(255,255,255,0.52)] bg-[rgba(17,17,17,0.48)] backdrop-blur-md text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.34),inset_0_-4px_10px_rgba(0,0,0,0.55),0_12px_28px_rgba(0,0,0,0.35)] transition-[background-color,opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:scale-100 motion-reduce:transition-none md:h-[72px] md:w-[72px]",
+                              isPlaying
+                                ? "scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100"
+                                : "scale-100",
+                            )}
+                          >
+                            {isPlaying ? (
+                              <Pause className="h-5 w-5 md:h-6 md:w-6" />
+                            ) : (
+                              <Play className="h-5 w-5 translate-x-px md:h-6 md:w-6" />
+                            )}
+                          </span>
+                          {!isPlaying ? (
+                            <span className="font-sans text-[10px] font-semibold tracking-[0.24em] text-white/0 transition-colors duration-300 group-hover:text-white/85 group-focus-visible:text-white/85 motion-reduce:transition-none">
+                              PLAY FILM
+                            </span>
+                          ) : null}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </m.div>
+
+                {/* ── category filter pills ── */}
+                <div
+                  role="tablist"
+                  aria-label="Filter videos by category"
+                  className="mx-auto mt-[10px] flex w-full max-w-[96vw] flex-nowrap items-center justify-center gap-1 md:mt-[14px] md:max-w-[min(92vw,760px)] md:flex-wrap md:gap-[8px]"
+                >
+                  {VIDEO_CATEGORIES.map((category) => {
+                    const isSelected = activeCategory === category;
+                    return (
+                      <button
+                        key={category}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        onClick={() => handleSelectCategory(category)}
+                        style={
+                          isSelected || !pillBlur
+                            ? undefined
+                            : {
+                                WebkitBackdropFilter: pillBlur,
+                                backdropFilter: pillBlur,
+                              }
+                        }
+                        className={cn(
+                          "inline-flex min-h-[32px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-2 py-1 font-sans text-[8.5px] font-semibold tracking-[0.01em] uppercase transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12151A] sm:min-h-[36px] sm:px-3 sm:text-[10px] sm:tracking-[0.04em] md:px-[14px] md:py-[6px] md:text-[11px] md:tracking-[0.06em]",
+                          isSelected
+                            ? "bg-[#12151A] text-[#F8FAFC]"
+                            : tier === "low"
+                              ? "clay-glass--lite text-[#18202B] hover:bg-white"
+                              : "clay-glass text-[#18202B] hover:bg-white/80",
+                        )}
+                      >
+                        {category}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* ── bottom filmstrip selector dock ── */}
+                <FilmstripDock
+                  items={filteredItems}
+                  allItems={items}
+                  activeId={current.id}
+                  entered={enteredOnce}
+                  reduceMotion={prefersReducedMotion}
+                  tier={tier}
+                  onSelect={goTo}
+                  onHoverItem={handleHoverItem}
+                />
+              </div>
+
+              {/* hidden next preload */}
+              <video
+                ref={nextRef}
+                aria-hidden
+                muted
+                playsInline
+                preload="none"
+                className="hidden"
               />
-            </div>
 
-            {/* hidden next preload */}
-            <video
-              ref={nextRef}
-              aria-hidden
-              muted
-              playsInline
-              preload="none"
-              className="hidden"
-            />
-
-            {/* compact bottom — mobile navbar already has its own safe area */}
-            <div className="h-2" aria-hidden />
-          </Container>
-        </Parallax3D>
-      </m.div>
+              {/* compact bottom — mobile navbar already has its own safe area */}
+              <div className="h-2" aria-hidden />
+            </Container>
+          </Parallax3D>
+        </m.div>
+      </div>
     </section>
   );
 }

@@ -37,8 +37,8 @@ export function navigationDurationFor(distancePx: number): number {
   const container = getScrollContainer();
   const viewportH = container?.clientHeight ?? window.innerHeight ?? 800;
   const viewports = Math.abs(distancePx) / Math.max(1, viewportH);
-  const duration = 750 + Math.min(viewports, 4) * 140;
-  return Math.max(750, Math.min(1250, Math.round(duration)));
+  const duration = 1100 + Math.min(viewports, 5) * 170;
+  return Math.max(1100, Math.min(1950, Math.round(duration)));
 }
 
 /**

@@ -33,6 +33,12 @@ export function Parallax3D({
 
   useEffect(() => {
     if (disabled) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.matchMedia("(pointer: fine)").matches
+    ) {
+      return;
+    }
     return pointerEngine.subscribe((frame) => {
       const el = ref.current;
       if (!el) return;
@@ -45,10 +51,7 @@ export function Parallax3D({
   }, [disabled, depth, tilt]);
 
   return (
-    <div
-      ref={ref}
-      className={cn(!disabled && "will-change-transform", className)}
-    >
+    <div ref={ref} className={cn(className)}>
       {children}
     </div>
   );

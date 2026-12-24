@@ -75,14 +75,14 @@ function quantize(value: number, steps: number, digits: number): string {
 
 /** Measure all section geometry — only on layout invalidation, never per frame. */
 function measureAll(): boolean {
+  if (entries.size === 0) return false;
   const container = getScrollContainer();
-  if (!container || entries.size === 0) return false;
 
   const snapshot: ScrollLayoutSnapshot = createScrollLayoutSnapshot(
     Array.from(entries.keys()),
   );
-  const containerTop = container.getBoundingClientRect().top;
-  const scrollTop = container.scrollTop;
+  const containerTop = container ? container.getBoundingClientRect().top : 0;
+  const scrollTop = container ? container.scrollTop : window.scrollY;
 
   entries.forEach((entry, element) => {
     const rect = snapshot.rects.get(element);

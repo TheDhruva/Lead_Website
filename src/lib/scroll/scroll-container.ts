@@ -1,5 +1,7 @@
 import { isReducedMotionPreferred } from "@/lib/media/media";
 
+import { getLenisInstance } from "./lenis-instance";
+
 export const SCROLL_CONTAINER_ID = "scroll-container";
 
 export function getScrollContainer(): HTMLElement | null {
@@ -159,6 +161,26 @@ export function scrollContainerTo(
   const behavior = options.behavior ?? "smooth";
   const duration = options.duration;
   const onSettled = options.onSettled;
+
+  const lenis = getLenisInstance();
+  if (lenis) {
+    stopActiveTween();
+    const immediate = behavior === "auto" || isReducedMotionPreferred();
+    lenis.scrollTo(Math.max(0, top), {
+      immediate,
+      duration:
+        !immediate && typeof duration === "number" && duration > 0
+          ? duration / 1000
+          : undefined,
+      easing: easeApple,
+      onComplete: () => {
+        onSettled?.({ cancelled: false });
+      },
+    });
+    return () => {
+      onSettled?.({ cancelled: true });
+    };
+  }
 
   const container = getScrollContainer();
 

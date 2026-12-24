@@ -1,5 +1,6 @@
 import { isReducedMotionPreferred } from "@/lib/media/media";
 import { getSectionChoreography } from "@/lib/motion/section-choreography";
+import { getLenisInstance } from "@/lib/scroll/lenis-instance";
 import { isScrollPanelLocked } from "@/lib/scroll/scroll-lock";
 
 /**
@@ -109,6 +110,7 @@ export function startGestureNavigation(): () => void {
   };
 
   const onWheel = (event: WheelEvent) => {
+    if (getLenisInstance()) return;
     if (isReducedMotionPreferred()) return;
     if (event.ctrlKey || event.metaKey) return;
     if (isScrollPanelLocked()) return;

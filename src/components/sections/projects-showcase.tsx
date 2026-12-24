@@ -2,11 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { m } from "framer-motion";
+import { m, useMotionValue, useTransform } from "framer-motion";
 import { ArrowUpRight, X } from "lucide-react";
 import { createPortal } from "react-dom";
 
-import { AnimatedText } from "@/components/motion/animated-text";
 import { Parallax3D } from "@/components/motion/parallax-3d";
 import { MEDIA_DESKTOP } from "@/constants/breakpoints";
 import { projectRows } from "@/data";
@@ -21,8 +20,9 @@ import {
   fetchPortfolioItems,
   mapRowToProject,
 } from "@/lib/portfolio-items";
-import { getScrollContainer } from "@/lib/scroll/scroll-container";
+import { getOffsetInScrollContainer } from "@/lib/scroll/scroll-container";
 import { lockScrollPanel, unlockScrollPanel } from "@/lib/scroll/scroll-lock";
+import { subscribeScrollMotion } from "@/lib/scroll/scroll-motion-engine";
 import { cn } from "@/lib/utils";
 import { useAudio } from "@/providers/audio-provider";
 import type { Project } from "@/types";
@@ -65,9 +65,6 @@ function buildColumns(items: GalleryItem[]): GalleryItem[][] {
   });
   return cols.filter((col) => col.length > 0);
 }
-
-const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
-const WEBSITES_CARD_STAGGER_S = 0.04;
 
 interface NaturalSize {
   width: number;
@@ -202,15 +199,15 @@ function BentoAccordionCard({
   );
 }
 
-interface WebsitesShowcaseProps {
+interface ProjectsShowcaseProps {
   initialRows?: PortfolioItemRow[];
   serverLoaded?: boolean;
 }
 
-export function WebsitesShowcase({
+export function ProjectsShowcase({
   initialRows,
   serverLoaded = false,
-}: WebsitesShowcaseProps = {}) {
+}: ProjectsShowcaseProps = {}) {
   const ref = useRef<HTMLElement>(null);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(() => {
     if (initialRows && initialRows.length > 0) {
@@ -223,7 +220,6 @@ export function WebsitesShowcase({
     }
     return defaultGallery;
   });
-  const [revealed, setRevealed] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [lightboxProject, setLightboxProject] = useState<GalleryItem | null>(
     null,
@@ -244,24 +240,84 @@ export function WebsitesShowcase({
     playRef.current = play;
   });
 
+  const enterProgress = useMotionValue(
+    prefersReducedMotion || isLowTier ? 1 : 0,
+  );
+  const headingX = useTransform(enterProgress, [0, 1], [100, 0]);
+  const headingOpacity = useTransform(enterProgress, [0, 0.35, 1], [0, 0.7, 1]);
+  const col0X = useTransform(enterProgress, [0, 0.78, 1], [180, 0, 0]);
+  const col0Opacity = useTransform(
+    enterProgress,
+    [0, 0.35, 0.85, 1],
+    [0, 0.65, 1, 1],
+  );
+  const col1X = useTransform(enterProgress, [0.1, 0.88, 1], [220, 0, 0]);
+  const col1Opacity = useTransform(
+    enterProgress,
+    [0.1, 0.45, 0.92, 1],
+    [0, 0.6, 1, 1],
+  );
+  const col2X = useTransform(enterProgress, [0.2, 1], [260, 0]);
+  const col2Opacity = useTransform(enterProgress, [0.2, 0.55, 1], [0, 0.55, 1]);
+  const colMotions = [
+    { x: col0X, opacity: col0Opacity },
+    { x: col1X, opacity: col1Opacity },
+    { x: col2X, opacity: col2Opacity },
+  ];
+
   useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setRevealed(true);
+    if (prefersReducedMotion || isLowTier) {
+      enterProgress.set(1);
       return;
     }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setRevealed(true);
-          observer.disconnect();
-        }
-      },
-      { root: getScrollContainer(), threshold: 0.25 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+
+    const measure = () => {
+      const projEl = ref.current;
+      const vidEl = document.getElementById("video");
+      if (!projEl) return null;
+      const end = getOffsetInScrollContainer(projEl);
+      const start = vidEl
+        ? getOffsetInScrollContainer(vidEl)
+        : Math.max(0, end - window.innerHeight);
+      return {
+        start,
+        span: Math.max(100, end - start),
+      };
+    };
+
+    let bounds = measure();
+    const refreshBounds = () => {
+      bounds = measure();
+    };
+    const mainEl = document.getElementById("main-content");
+    let resizeObserver: ResizeObserver | null = null;
+    if (mainEl && typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(refreshBounds);
+      resizeObserver.observe(mainEl);
+    }
+    window.addEventListener("resize", refreshBounds);
+    window.addEventListener("orientationchange", refreshBounds);
+
+    const unsub = subscribeScrollMotion((next) => {
+      if (!bounds) {
+        enterProgress.set(1);
+        return;
+      }
+      const raw = (next.scroll - bounds.start) / bounds.span;
+      const clamped = raw < 0 ? 0 : raw > 1 ? 1 : raw;
+      // Reveal right-to-left once the tree wipe passes 50%
+      const shifted = clamped <= 0.5 ? 0 : (clamped - 0.5) / 0.5;
+      const eased = 1 - Math.pow(1 - shifted, 3);
+      enterProgress.set(eased);
+    });
+
+    return () => {
+      unsub();
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", refreshBounds);
+      window.removeEventListener("orientationchange", refreshBounds);
+    };
+  }, [enterProgress, isLowTier, prefersReducedMotion]);
 
   const handleDimensions = useCallback((id: string, size: NaturalSize) => {
     setDimensions((prev) => {
@@ -354,88 +410,87 @@ export function WebsitesShowcase({
     <section
       ref={ref}
       id="projects"
-      className="section-frame section-tone-projects relative flex !h-auto !min-h-[100dvh] !max-h-none flex-col items-center justify-center overflow-x-clip px-4 pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] pb-10 lg:h-[100dvh] lg:overflow-hidden"
+      className="section-frame section-tone-projects relative !h-auto min-h-[125dvh] !max-h-none overflow-x-clip lg:min-h-[145dvh]"
       aria-labelledby="projects-heading"
     >
-      <Parallax3D
-        depth={10}
-        tilt={1.8}
-        className="flex w-full flex-col items-center"
-      >
-        <m.header
-          initial={prefersReducedMotion ? false : { opacity: 0, x: 48 }}
-          animate={revealed ? { opacity: 1, x: 0 } : { opacity: 0, x: 48 }}
-          transition={{
-            duration: prefersReducedMotion ? 0.2 : 0.45,
-            ease: APPLE_EASE,
-          }}
-          className="mb-5 w-full text-center md:mb-6"
+      <div className="sticky top-0 flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-x-clip px-4 pt-[max(clamp(84px,11vh,120px),env(safe-area-inset-top))] pb-10">
+        <Parallax3D
+          depth={10}
+          tilt={1.8}
+          className="flex w-full flex-col items-center"
         >
-          <h2
-            id="projects-heading"
-            className="font-condensed text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.02] font-normal tracking-[-0.02em] text-[#12151A] uppercase"
+          <m.header
+            style={
+              prefersReducedMotion || isLowTier
+                ? undefined
+                : { x: headingX, opacity: headingOpacity }
+            }
+            className="mb-5 w-full text-center md:mb-6"
           >
-            <AnimatedText segments="WEBSITES" level="word" />
-          </h2>
-        </m.header>
+            <h2
+              id="projects-heading"
+              className="font-condensed text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.02] font-normal tracking-[-0.02em] text-[#12151A] uppercase"
+            >
+              PROJECTS
+            </h2>
+          </m.header>
 
-        {/* Rectangular Imaginary Canvas — single-viewport bento grid where cards expand/shrink on hover */}
-        <m.div
-          initial={prefersReducedMotion ? false : { opacity: 0, x: 56 }}
-          animate={revealed ? { opacity: 1, x: 0 } : { opacity: 0, x: 56 }}
-          transition={{
-            duration: prefersReducedMotion ? 0.2 : 0.48,
-            delay: prefersReducedMotion ? 0 : WEBSITES_CARD_STAGGER_S,
-            ease: APPLE_EASE,
-          }}
-          onMouseLeave={() => {
-            if (isDesktopLayout) setHoveredId(null);
-          }}
-          className="flex h-auto w-[min(94vw,1160px)] flex-col gap-3.5 md:gap-4 lg:h-[min(64vh,560px)] lg:flex-row lg:gap-5"
-        >
-          {columns.map((colItems, colIdx) => {
-            const colHasHover = colItems.some((item) => item.id === hoveredId);
-            const colFlex = hoveredId ? (colHasHover ? 1.85 : 0.78) : 1;
+          {/* Rectangular Imaginary Canvas — single-viewport bento grid where cards expand/shrink on hover */}
+          <div
+            onMouseLeave={() => {
+              if (isDesktopLayout) setHoveredId(null);
+            }}
+            className="flex h-auto w-[min(94vw,1160px)] flex-col gap-3.5 md:gap-4 lg:h-[min(64vh,560px)] lg:flex-row lg:gap-5"
+          >
+            {columns.map((colItems, colIdx) => {
+              const colHasHover = colItems.some(
+                (item) => item.id === hoveredId,
+              );
+              const colFlex = hoveredId ? (colHasHover ? 1.85 : 0.78) : 1;
 
-            return (
-              <div
-                key={colIdx}
-                style={
-                  isDesktopLayout
-                    ? {
-                        flexGrow: colFlex,
-                        flexShrink: 1,
-                        flexBasis: 0,
-                      }
-                    : undefined
-                }
-                className="flex min-h-0 min-w-0 flex-col gap-3.5 transition-[flex-grow] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:grid sm:grid-cols-2 md:gap-4 lg:flex lg:flex-col lg:gap-5"
-              >
-                {colItems.map((project, itemOffset) => {
-                  const isHovered = hoveredId === project.id;
-                  const siblingHovered = colHasHover && !isHovered;
-                  const restWeight = restWeights[project.id] ?? 1;
+              const colMotion = colMotions[colIdx] ?? colMotions[0]!;
 
-                  return (
-                    <BentoAccordionCard
-                      key={project.id}
-                      project={project}
-                      index={colIdx * 2 + itemOffset}
-                      isHovered={isHovered}
-                      isDesktopLayout={isDesktopLayout}
-                      isLowTier={isLowTier}
-                      restWeight={siblingHovered ? 0.62 : restWeight}
-                      onDimensions={handleDimensions}
-                      onActivate={handleActivate}
-                      onOpenLightbox={handleOpenLightbox}
-                    />
-                  );
-                })}
-              </div>
-            );
-          })}
-        </m.div>
-      </Parallax3D>
+              return (
+                <m.div
+                  key={colIdx}
+                  style={{
+                    ...(prefersReducedMotion || isLowTier ? {} : colMotion),
+                    ...(isDesktopLayout
+                      ? {
+                          flexGrow: colFlex,
+                          flexShrink: 1,
+                          flexBasis: 0,
+                        }
+                      : {}),
+                  }}
+                  className="flex min-h-0 min-w-0 flex-col gap-3.5 transition-[flex-grow] duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:grid sm:grid-cols-2 md:gap-4 lg:flex lg:flex-col lg:gap-5"
+                >
+                  {colItems.map((project, itemOffset) => {
+                    const isHovered = hoveredId === project.id;
+                    const siblingHovered = colHasHover && !isHovered;
+                    const restWeight = restWeights[project.id] ?? 1;
+
+                    return (
+                      <BentoAccordionCard
+                        key={project.id}
+                        project={project}
+                        index={colIdx * 2 + itemOffset}
+                        isHovered={isHovered}
+                        isDesktopLayout={isDesktopLayout}
+                        isLowTier={isLowTier}
+                        restWeight={siblingHovered ? 0.62 : restWeight}
+                        onDimensions={handleDimensions}
+                        onActivate={handleActivate}
+                        onOpenLightbox={handleOpenLightbox}
+                      />
+                    );
+                  })}
+                </m.div>
+              );
+            })}
+          </div>
+        </Parallax3D>
+      </div>
 
       {lightboxProject && typeof document !== "undefined"
         ? createPortal(

@@ -321,7 +321,7 @@ export function Hero() {
         }
         className="relative z-10 w-full"
       >
-        <div ref={parallaxRef} className="w-full will-change-transform">
+        <div ref={parallaxRef} className="w-full">
           <Container className="relative z-10 w-full min-w-0 max-w-none">
             <HeroContent
               started={started}

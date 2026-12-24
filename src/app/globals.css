@@ -2180,50 +2180,45 @@ html.theatre-settling [data-page-shell] {
      were removed as dead paint code). The deck's own card motion lives
      in Projects' MotionValues; these vars drive the section-level
      heading/media/detail drift only. */
-  /* Projects */
+  /* Projects — horizontal right-to-left slide only (no bottom-to-up Y drift) */
   [data-cinematic="projects"] .cinematic-layer--heading {
-    transform: translate3d(0, calc((1 - var(--cinematic-enter)) * 0.85rem), 0);
+    transform: translate3d(calc((1 - var(--cinematic-enter)) * 2.5rem), 0, 0);
     opacity: calc(0.62 + var(--cinematic-enter) * 0.38);
   }
 
   [data-cinematic="projects"] .cinematic-layer--media {
-    transform: translate3d(0, calc((1 - var(--cinematic-enter)) * 1.6rem), 0)
+    transform: translate3d(calc((1 - var(--cinematic-enter)) * 3.5rem), 0, 0)
       scale(calc(0.985 + var(--cinematic-enter) * 0.015));
     opacity: calc(0.8 + var(--cinematic-enter) * 0.2);
   }
 
   [data-cinematic="projects"] .cinematic-layer--detail {
-    transform: translate3d(0, calc((1 - var(--cinematic-enter)) * 0.75rem), 0);
+    transform: translate3d(calc((1 - var(--cinematic-enter)) * 2rem), 0, 0);
     opacity: calc(0.78 + var(--cinematic-enter) * 0.22);
   }
 
   /* Contact — final scene: native scrolling, no scroll-linked vars.
      Entrance choreography is owned by Framer Motion. */
 
-  /* Desktop — restrained depth (same ≤1.5rem / ≤1.015 budget) */
+  /* Desktop — right-to-left horizontal slide */
   @media (min-width: 768px) {
     [data-cinematic="projects"] .cinematic-layer--media {
-      transform: translate3d(
-          calc((1 - var(--cinematic-enter)) * -0.3rem),
-          calc((1 - var(--cinematic-enter)) * 1.5rem),
-          0
-        )
+      transform: translate3d(calc((1 - var(--cinematic-enter)) * 3.5rem), 0, 0)
         scale(calc(0.985 + var(--cinematic-enter) * 0.015));
     }
   }
 
-  /* Mobile — vertical reveal, minimal parallax (projects only) */
+  /* Mobile — right-to-left horizontal slide */
   @media (max-width: 767px) {
     [data-cinematic="projects"] .cinematic-layer--media {
-      transform: translate3d(0, calc((1 - var(--cinematic-enter)) * 1.2rem), 0)
-        scale(calc(0.975 + var(--cinematic-enter) * 0.025));
+      transform: translate3d(calc((1 - var(--cinematic-enter)) * 2rem), 0, 0)
+        scale(calc(0.98 + var(--cinematic-enter) * 0.02));
     }
   }
 }
 
 /* Off-screen rendering containment for deeper below-the-fold sections (desktop only to prevent mobile scrollHeight jumps) */
 @media (min-width: 1024px) {
-  #projects,
   #about,
   #contact {
     content-visibility: auto;

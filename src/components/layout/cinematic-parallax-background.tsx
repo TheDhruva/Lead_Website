@@ -212,7 +212,9 @@ export function CinematicParallaxBackground() {
       // Normalized progress between section anchors
       const pWorkToSvc = segment(scrollTop, anchors.work, anchors.services);
       const pSvcToVid = segment(scrollTop, anchors.services, anchors.video);
-      const pVidToProj = segment(scrollTop, anchors.video, anchors.projects);
+      const videoWipeStart =
+        anchors.video + (anchors.projects - anchors.video) * 0.28;
+      const pVidToProj = segment(scrollTop, videoWipeStart, anchors.projects);
       // Hold during projects -> projectsHoldEnd, then exit into About
       const pProjToAbout = segment(
         scrollTop,
@@ -492,9 +494,9 @@ export function CinematicParallaxBackground() {
   return (
     <div
       className={
-        isLowTier
-          ? "global-canvas__layers"
-          : "global-canvas__layers world-color-grade"
+        tier === "high"
+          ? "global-canvas__layers world-color-grade"
+          : "global-canvas__layers"
       }
       aria-hidden="true"
     >
@@ -659,8 +661,10 @@ export function ForegroundRightTree() {
 
     const applyTree = (scrollTop: number) => {
       const pSvcToVid = segment(scrollTop, anchors.services, anchors.video);
+      const videoWipeStart =
+        anchors.video + (anchors.projects - anchors.video) * 0.28;
       const pVidToProj = clamp01(
-        segment(scrollTop, anchors.video, anchors.projects),
+        segment(scrollTop, videoWipeStart, anchors.projects),
       );
       const panT = easePan(pVidToProj);
 

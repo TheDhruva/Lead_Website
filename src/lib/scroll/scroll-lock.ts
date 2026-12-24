@@ -1,4 +1,5 @@
 import { getSectionChoreography } from "@/lib/motion/section-choreography";
+import { getLenisInstance } from "@/lib/scroll/lenis-instance";
 import {
   getScrollContainer,
   getScrollTop,
@@ -25,6 +26,7 @@ export function lockScrollPanel(): void {
 
   document.documentElement.style.overflow = "hidden";
   document.body.style.overflow = "hidden";
+  getLenisInstance()?.stop();
 }
 
 export function unlockScrollPanel(): void {
@@ -54,4 +56,5 @@ export function unlockScrollPanel(): void {
 
   document.documentElement.style.overflow = "";
   document.body.style.overflow = "";
+  getLenisInstance()?.start();
 }

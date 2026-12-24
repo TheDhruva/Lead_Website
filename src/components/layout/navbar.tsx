@@ -132,7 +132,7 @@ export function Navbar() {
     { id: SECTION_IDS.video, label: "VIDEOS", href: `#${SECTION_IDS.video}` },
     {
       id: SECTION_IDS.projects,
-      label: "WEBSITES",
+      label: "PROJECTS",
       href: `#${SECTION_IDS.projects}`,
     },
     { id: SECTION_IDS.about, label: "ABOUT US", href: `#${SECTION_IDS.about}` },

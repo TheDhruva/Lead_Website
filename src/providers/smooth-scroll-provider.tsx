@@ -2,6 +2,10 @@
 
 import { type ReactNode, useEffect, useRef } from "react";
 
+import Lenis from "lenis";
+
+import { usePerformanceTier } from "@/hooks/use-performance-tier";
+import { setLenisInstance } from "@/lib/scroll/lenis-instance";
 import {
   type ScrollDirection,
   publishScrollMotion,
@@ -33,12 +37,58 @@ interface SmoothScrollProviderProps {
  */
 export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
   const { hasEntered } = useTheatreIntro();
+  const tier = usePerformanceTier();
   const rafIdRef = useRef<number | null>(null);
   const lastScrollRef = useRef(0);
   const lastTimeRef = useRef(0);
   const lastDirectionRef = useRef<ScrollDirection>(0);
   useEffect(() => {
     if (!hasEntered) return;
+
+    const isDesktopFinePointer = window.matchMedia(
+      "(pointer: fine) and (min-width: 1024px)",
+    ).matches;
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const useLenis =
+      isDesktopFinePointer && tier !== "low" && !prefersReducedMotion;
+
+    if (useLenis) {
+      const lenis = new Lenis({
+        lerp: 0.1,
+        smoothWheel: true,
+        syncTouch: false,
+      });
+      setLenisInstance(lenis);
+
+      lenis.on("scroll", (e) => {
+        const limit = Math.max(0, e.limit);
+        const scroll = e.scroll;
+        const direction: ScrollDirection =
+          e.direction === 1 ? 1 : e.direction === -1 ? -1 : 0;
+        publishScrollMotion({
+          scroll,
+          velocity: e.velocity,
+          direction,
+          limit,
+          progress: limit > 0 ? scroll / limit : 0,
+        });
+      });
+
+      let lenisRaf = 0;
+      const raf = (time: number) => {
+        lenis.raf(time);
+        lenisRaf = requestAnimationFrame(raf);
+      };
+      lenisRaf = requestAnimationFrame(raf);
+
+      return () => {
+        cancelAnimationFrame(lenisRaf);
+        setLenisInstance(null);
+        lenis.destroy();
+      };
+    }
 
     lastScrollRef.current = window.scrollY;
     lastTimeRef.current = performance.now();
@@ -121,7 +171,7 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
         rafIdRef.current = null;
       }
     };
-  }, [hasEntered]);
+  }, [hasEntered, tier]);
 
   return <>{children}</>;
 }

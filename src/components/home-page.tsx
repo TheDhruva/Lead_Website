@@ -11,10 +11,10 @@ import { Navbar } from "@/components/layout/navbar";
 import { About } from "@/components/sections/about";
 import { Contact } from "@/components/sections/contact";
 import { Hero } from "@/components/sections/hero";
+import { ProjectsShowcase } from "@/components/sections/projects-showcase";
 import { Services } from "@/components/sections/services";
 import { TheatreIntro } from "@/components/sections/theatre-intro";
 import { VideoShowcase } from "@/components/sections/video-showcase";
-import { WebsitesShowcase } from "@/components/sections/websites-showcase";
 import { useContainerKeyboardScroll } from "@/hooks/use-container-keyboard-scroll";
 import { useGestureNavigation } from "@/hooks/use-gesture-navigation";
 import { useHashScroll } from "@/hooks/use-hash-scroll";
@@ -76,7 +76,7 @@ export function HomePage({ initialPortfolio }: HomePageProps) {
               initialRows={initialPortfolio?.videos}
               serverLoaded={serverLoaded}
             />
-            <WebsitesShowcase
+            <ProjectsShowcase
               initialRows={initialPortfolio?.websites}
               serverLoaded={serverLoaded}
             />

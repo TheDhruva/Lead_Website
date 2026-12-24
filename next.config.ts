@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
     root: process.cwd(),
   },
   experimental: {
-    optimizePackageImports: ["framer-motion", "lucide-react"],
+    optimizePackageImports: ["framer-motion", "lucide-react", "lenis"],
   },
 
   async redirects() {

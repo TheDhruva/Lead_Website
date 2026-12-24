@@ -8,6 +8,7 @@ import { m } from "framer-motion";
 import { AnimatedText } from "@/components/motion/animated-text";
 import { Parallax3D } from "@/components/motion/parallax-3d";
 import { Container } from "@/components/ui/container";
+import { SECTION_IDS } from "@/constants";
 import { MEDIA_DESKTOP } from "@/constants/breakpoints";
 import { services } from "@/data";
 import { useCinematicSection } from "@/hooks/use-cinematic-section";
@@ -15,6 +16,10 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { usePerformanceTier } from "@/hooks/use-performance-tier";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { BLUR_PLACEHOLDER_DATA_URL } from "@/lib/media/image-placeholder";
+import {
+  getOffsetInScrollContainer,
+  scrollContainerTo,
+} from "@/lib/scroll/scroll-container";
 import { getScrollContainer } from "@/lib/scroll/scroll-container";
 import { cn } from "@/lib/utils";
 import { useAudio } from "@/providers/audio-provider";
@@ -74,7 +79,20 @@ function ServicePanel({
         aria-label={`${service.title}. Select to expand.`}
         aria-expanded={isActive}
         onFocus={() => onActivate(service.id)}
-        onClick={() => onActivate(service.id)}
+        onClick={() => {
+          onActivate(service.id);
+          const targetId =
+            service.id === "video-editing"
+              ? SECTION_IDS.video
+              : SECTION_IDS.projects;
+          const targetEl = document.getElementById(targetId);
+          if (targetEl) {
+            scrollContainerTo(getOffsetInScrollContainer(targetEl), {
+              behavior: "smooth",
+              duration: 750,
+            });
+          }
+        }}
         className="absolute inset-0 z-20 h-full w-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       />
       {/* image — dimmer and quieter when inactive */}
