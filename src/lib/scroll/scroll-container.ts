@@ -3,8 +3,7 @@ import { isReducedMotionPreferred } from "@/lib/media/media";
 export const SCROLL_CONTAINER_ID = "scroll-container";
 
 export function getScrollContainer(): HTMLElement | null {
-  if (typeof document === "undefined") return null;
-  return document.getElementById(SCROLL_CONTAINER_ID);
+  return null;
 }
 
 /** Offset of `el` from the top of the scroll container content. */
@@ -162,11 +161,6 @@ export function scrollContainerTo(
   const onSettled = options.onSettled;
 
   const container = getScrollContainer();
-  if (!container) {
-    window.scrollTo({ top, behavior });
-    onSettled?.({ cancelled: false });
-    return () => {};
-  }
 
   // A newer request always wins over an in-flight tween.
   stopActiveTween();
@@ -179,15 +173,21 @@ export function scrollContainerTo(
 
   if (!useTween) {
     if (behavior === "auto" || isReducedMotionPreferred()) {
-      container.scrollTop = Math.max(0, top);
-    } else {
+      if (container) {
+        container.scrollTop = Math.max(0, top);
+      } else {
+        window.scrollTo(0, Math.max(0, top));
+      }
+    } else if (container) {
       container.scrollTo({ top, behavior });
+    } else {
+      window.scrollTo({ top, behavior });
     }
     onSettled?.({ cancelled: false });
     return () => {};
   }
 
-  const start = container.scrollTop;
+  const start = container ? container.scrollTop : window.scrollY;
   const delta = top - start;
   if (Math.abs(delta) < 1) {
     onSettled?.({ cancelled: false });
@@ -246,14 +246,18 @@ export function scrollContainerTo(
     }
   };
 
+  const target: EventTarget = container ?? window;
+
   const detach = () => {
-    container.removeEventListener("wheel", cancelOnWheel);
-    container.removeEventListener("touchmove", cancelOnInput);
+    target.removeEventListener("wheel", cancelOnWheel as EventListener);
+    target.removeEventListener("touchmove", cancelOnInput);
     window.removeEventListener("keydown", cancelOnKey);
   };
 
-  container.addEventListener("wheel", cancelOnWheel, { passive: true });
-  container.addEventListener("touchmove", cancelOnInput, { passive: true });
+  target.addEventListener("wheel", cancelOnWheel as EventListener, {
+    passive: true,
+  });
+  target.addEventListener("touchmove", cancelOnInput, { passive: true });
   window.addEventListener("keydown", cancelOnKey);
 
   let raf = 0;
@@ -262,7 +266,12 @@ export function scrollContainerTo(
     const now =
       typeof performance !== "undefined" ? performance.now() : Date.now();
     const t = Math.max(0, Math.min(1, (now - startTime) / duration));
-    container.scrollTop = start + delta * easeApple(t);
+    const nextTop = start + delta * easeApple(t);
+    if (container) {
+      container.scrollTop = nextTop;
+    } else {
+      window.scrollTo(0, nextTop);
+    }
     if (t >= 1) {
       finish(false);
       return;

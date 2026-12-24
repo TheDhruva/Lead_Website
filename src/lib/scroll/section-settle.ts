@@ -5,7 +5,6 @@ import { getSectionChoreography } from "@/lib/motion/section-choreography";
 import { getDeckGeometry } from "@/lib/scroll/deck-geometry";
 import {
   getOffsetInScrollContainer,
-  getScrollContainer,
   scrollContainerTo,
 } from "@/lib/scroll/scroll-container";
 import { subscribeScrollMotion } from "@/lib/scroll/scroll-motion-engine";
@@ -74,9 +73,8 @@ export function startSectionSettle(): () => void {
   const markInput = () => {
     const now =
       typeof performance !== "undefined" ? performance.now() : Date.now();
-    const container = getScrollContainer();
     if (!gestureTracking) {
-      gestureStartScroll = container?.scrollTop ?? 0;
+      gestureStartScroll = window.scrollY;
       gestureTracking = true;
     }
     lastUserInputAt = now;
@@ -141,13 +139,8 @@ export function startSectionSettle(): () => void {
       gestureTracking = false;
       return;
     }
-    const container = getScrollContainer();
-    if (!container) {
-      gestureTracking = false;
-      return;
-    }
-    const scroll = container.scrollTop;
-    const viewportH = container.clientHeight || window.innerHeight || 800;
+    const scroll = window.scrollY;
+    const viewportH = window.innerHeight || 800;
     // Nudges settle nowhere: without meaningful travel the user is
     // already where they want to be.
     if (Math.abs(scroll - gestureStartScroll) < SETTLE_MIN_GESTURE_PX) {
@@ -191,7 +184,7 @@ export function startSectionSettle(): () => void {
             );
             const maxScroll = Math.max(
               0,
-              container.scrollHeight - container.clientHeight,
+              document.documentElement.scrollHeight - window.innerHeight,
             );
             const target = Math.max(
               0,
@@ -243,7 +236,7 @@ export function startSectionSettle(): () => void {
     // destinations): the tween must always target a reachable offset.
     const maxScroll = Math.max(
       0,
-      container.scrollHeight - container.clientHeight,
+      document.documentElement.scrollHeight - window.innerHeight,
     );
     const target = Math.max(0, Math.min(best, maxScroll));
 
@@ -279,16 +272,15 @@ export function startSectionSettle(): () => void {
     scheduleIdle();
   });
 
-  const container = getScrollContainer();
-  container?.addEventListener("wheel", onWheel, { passive: true });
-  container?.addEventListener("touchmove", onTouchMove, { passive: true });
+  window.addEventListener("wheel", onWheel, { passive: true });
+  window.addEventListener("touchmove", onTouchMove, { passive: true });
   window.addEventListener("keydown", onKeyDown);
 
   return () => {
     unsubscribe();
     clearIdle();
-    container?.removeEventListener("wheel", onWheel);
-    container?.removeEventListener("touchmove", onTouchMove);
+    window.removeEventListener("wheel", onWheel);
+    window.removeEventListener("touchmove", onTouchMove);
     window.removeEventListener("keydown", onKeyDown);
     bound = false;
   };

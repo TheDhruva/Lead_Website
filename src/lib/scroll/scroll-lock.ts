@@ -23,6 +23,7 @@ export function lockScrollPanel(): void {
     container.dataset.scrollLocked = "true";
   }
 
+  document.documentElement.style.overflow = "hidden";
   document.body.style.overflow = "hidden";
 }
 
@@ -45,7 +46,12 @@ export function unlockScrollPanel(): void {
     }
     container.style.overflow = "";
     delete container.dataset.scrollLocked;
+  } else if (!getSectionChoreography().navigating) {
+    if (Math.abs(window.scrollY - savedScrollTop) > 1) {
+      window.scrollTo(0, savedScrollTop);
+    }
   }
 
+  document.documentElement.style.overflow = "";
   document.body.style.overflow = "";
 }

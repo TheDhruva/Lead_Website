@@ -2,7 +2,6 @@
 
 import { type ReactNode, useEffect, useRef } from "react";
 
-import { SCROLL_CONTAINER_ID } from "@/lib/scroll/scroll-container";
 import {
   type ScrollDirection,
   publishScrollMotion,
@@ -41,28 +40,25 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
   useEffect(() => {
     if (!hasEntered) return;
 
-    const container = document.getElementById(SCROLL_CONTAINER_ID);
-    if (!container) return;
-
-    lastScrollRef.current = container.scrollTop;
+    lastScrollRef.current = window.scrollY;
     lastTimeRef.current = performance.now();
 
     // P0: cached scrollable limit — refreshed on structural signals only,
     // never measured inside the per-frame publish path.
     let cachedLimit = Math.max(
       0,
-      container.scrollHeight - container.clientHeight,
+      document.documentElement.scrollHeight - window.innerHeight,
     );
     const refreshLimit = () => {
       cachedLimit = Math.max(
         0,
-        container.scrollHeight - container.clientHeight,
+        document.documentElement.scrollHeight - window.innerHeight,
       );
     };
 
     const publish = () => {
       rafIdRef.current = null;
-      const scroll = container.scrollTop;
+      const scroll = window.scrollY;
       const now = performance.now();
       const dtMs = Math.max(1, now - lastTimeRef.current);
       const delta = scroll - lastScrollRef.current;
@@ -98,7 +94,7 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
       ro = new ResizeObserver(refreshLimit);
-      ro.observe(container);
+      ro.observe(document.documentElement);
     }
     const main = document.getElementById("main-content");
     let mo: MutationObserver | null = null;
@@ -109,13 +105,13 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", onResize);
 
-    container.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     // Publish the resting frame so late subscribers get a valid snapshot.
     refreshLimit();
     onScroll();
 
     return () => {
-      container.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onResize);
       ro?.disconnect();

@@ -1,6 +1,5 @@
 import { isReducedMotionPreferred } from "@/lib/media/media";
 import { getSectionChoreography } from "@/lib/motion/section-choreography";
-import { getScrollContainer } from "@/lib/scroll/scroll-container";
 import { isScrollPanelLocked } from "@/lib/scroll/scroll-lock";
 
 /**
@@ -76,8 +75,7 @@ export function startGestureNavigation(): () => void {
 
   const tick = (now: number) => {
     rafId = 0;
-    const container = getScrollContainer();
-    if (!container || !running) {
+    if (!running) {
       running = false;
       return;
     }
@@ -92,21 +90,21 @@ export function startGestureNavigation(): () => void {
 
     const maxScroll = Math.max(
       0,
-      container.scrollHeight - container.clientHeight,
+      document.documentElement.scrollHeight - window.innerHeight,
     );
     targetScroll = Math.max(0, Math.min(maxScroll, targetScroll));
 
     const diff = targetScroll - currentScroll;
     if (Math.abs(diff) <= STOP_EPSILON_PX) {
       currentScroll = targetScroll;
-      container.scrollTop = targetScroll;
+      window.scrollTo(0, targetScroll);
       running = false;
       return;
     }
 
     const alpha = 1 - Math.exp(-DAMPING * dt);
     currentScroll += diff * alpha;
-    container.scrollTop = currentScroll;
+    window.scrollTo(0, currentScroll);
     rafId = requestAnimationFrame(tick);
   };
 
@@ -119,12 +117,9 @@ export function startGestureNavigation(): () => void {
       return;
     }
 
-    const container = getScrollContainer();
-    if (!container) return;
-
     if (
       isFormOrMediaTarget(event.target) ||
-      isNestedScroller(event.target, container)
+      isNestedScroller(event.target, document.documentElement)
     ) {
       return;
     }
@@ -133,7 +128,7 @@ export function startGestureNavigation(): () => void {
     const dx = event.deltaX;
     if (event.deltaMode === 1) dy *= 16;
     else if (event.deltaMode === 2) {
-      dy *= (container.clientHeight || window.innerHeight || 800) * 0.85;
+      dy *= (window.innerHeight || 800) * 0.85;
     }
 
     if (!Number.isFinite(dy) || dy === 0) return;
@@ -146,11 +141,11 @@ export function startGestureNavigation(): () => void {
 
     const maxScroll = Math.max(
       0,
-      container.scrollHeight - container.clientHeight,
+      document.documentElement.scrollHeight - window.innerHeight,
     );
 
     if (!running) {
-      currentScroll = container.scrollTop;
+      currentScroll = window.scrollY;
       targetScroll = currentScroll;
       lastTime = performance.now();
       running = true;
@@ -169,35 +164,19 @@ export function startGestureNavigation(): () => void {
     stopLoop();
   };
 
-  const attach = (): boolean => {
-    const container = getScrollContainer();
-    if (!container) return false;
-    container.addEventListener("wheel", onWheel, { passive: false });
-    container.addEventListener("touchstart", onNativeInterrupt, {
-      passive: true,
-    });
-    container.addEventListener("pointerdown", onNativeInterrupt, {
-      passive: true,
-    });
-    return true;
-  };
-
-  let attached = attach();
-  let retryRaf = 0;
-  if (!attached) {
-    retryRaf = requestAnimationFrame(() => {
-      retryRaf = 0;
-      attached = attach();
-    });
-  }
+  window.addEventListener("wheel", onWheel, { passive: false });
+  window.addEventListener("touchstart", onNativeInterrupt, {
+    passive: true,
+  });
+  window.addEventListener("pointerdown", onNativeInterrupt, {
+    passive: true,
+  });
 
   return () => {
-    if (retryRaf) cancelAnimationFrame(retryRaf);
     stopLoop();
-    const container = getScrollContainer();
-    container?.removeEventListener("wheel", onWheel);
-    container?.removeEventListener("touchstart", onNativeInterrupt);
-    container?.removeEventListener("pointerdown", onNativeInterrupt);
+    window.removeEventListener("wheel", onWheel);
+    window.removeEventListener("touchstart", onNativeInterrupt);
+    window.removeEventListener("pointerdown", onNativeInterrupt);
     if (activeCancel === stopLoop) activeCancel = null;
     bound = false;
   };

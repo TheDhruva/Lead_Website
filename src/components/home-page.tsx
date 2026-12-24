@@ -57,7 +57,7 @@ export function HomePage({ initialPortfolio }: HomePageProps) {
       <ForegroundRightTree />
       <HashScrollSync />
       <AudioGestureUnlock />
-      <div data-page-shell className="relative h-[100dvh] overflow-x-clip">
+      <div data-page-shell className="relative overflow-x-clip">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[110] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
@@ -66,7 +66,7 @@ export function HomePage({ initialPortfolio }: HomePageProps) {
         </a>
         <div
           id={SCROLL_CONTAINER_ID}
-          className="scroll-panel relative h-[100dvh] w-full overflow-x-clip overflow-y-auto"
+          className="scroll-panel relative w-full overflow-x-clip"
         >
           <Navbar />
           <main id="main-content">
