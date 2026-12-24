@@ -625,19 +625,22 @@ section.section-skeleton-projects {
   min-height: 100svh;
 }
 
-/* ── Full-viewport scroll container (native scroll) ──
+/* ── Native window scroll container ──
    vh fallbacks precede every svh so pre-108 Chrome / pre-15.4 Safari /
    pre-101 Firefox still get full-height layout instead of collapse. */
 html.theatre-done body {
-  overflow: hidden;
-  height: 100vh;
-  height: 100svh;
+  overflow-x: clip;
+  overflow-y: visible;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100svh;
 }
 
 .scroll-panel,
 [data-page-shell] {
-  height: 100vh;
-  height: 100svh;
+  min-height: 100vh;
+  min-height: 100svh;
+  height: auto;
 }
 
 /* Section landing without continuous snap: the browser owns wheel,
@@ -662,7 +665,8 @@ html.theatre-done body {
   min-height: 100svh;
   max-height: 100vh;
   max-height: 100svh;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1739,7 +1743,8 @@ html.theatre-settling [data-page-shell] {
 .section-contact .contact-scene__body {
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   display: flex;
   flex-direction: column;
   justify-content: center;
